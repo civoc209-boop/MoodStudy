@@ -1,0 +1,2033 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MoodStudy & Co-Op Platform</title>
+  
+  <!-- Google Fonts: Inter untuk teks modern, Noto Sans untuk keterbacaan tinggi -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans:wght@400;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Konfigurasi Kustom Tailwind untuk Animasi Tambahan -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans', 'sans-serif'],
+          },
+          animation: {
+            'spin-slow': 'spin 10s linear infinite',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- React & ReactDOM -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+
+  <!-- Babel untuk menerjemahkan JSX langsung di browser -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    /* Styling scrollbar estetik gaya bento */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(99, 102, 241, 0.4);
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(99, 102, 241, 0.6);
+    }
+    
+    /* Mengatasi transisi background agar halus */
+    body {
+      overflow-x: hidden;
+      margin: 0;
+      padding: 0;
+    }
+  </style>
+</head>
+<body class="bg-slate-50">
+
+  <!-- Wadah utama tempat React me-render komponen App -->
+  <div id="root"></div>
+
+  <!-- Memuat seluruh logika React secara inline agar tidak memicu kegagalan XMLHttpRequest -->
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // ==========================================
+    // IKON SVG KUSTOM (PENGGANTI LUCIDEREACT UNTUK BEBAS ERROR)
+    // ==========================================
+    const Icon = {
+      Sparkles: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="m5 3 1 2.5L8.5 6 6 7 5 9.5 4 7 1.5 6 4 5.5z"/><path d="M19 17l1 2.5 2.5.5-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/></svg>
+      ),
+      Trophy: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.45 1-1 1H4v2h16v-2h-5c-.55 0-1-.45-1-1v-2.34"/><path d="M12 2a6 6 0 0 1 6 6v3.5c0 1.63-.8 3.06-2 3.93V2H8v13.43a5 5 0 0 1-2-3.93V8a6 6 0 0 1 6-6Z"/></svg>
+      ),
+      ArrowLeft: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+      ),
+      Search: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      ),
+      ArrowRight: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+      ),
+      Calendar: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+      ),
+      Play: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+      ),
+      BookOpen: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+      ),
+      Youtube: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon></svg>
+      ),
+      Timer: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+      ),
+      Pause: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+      ),
+      RotateCcw: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><polyline points="3 3 3 8 8 8"></polyline></svg>
+      ),
+      CheckCircle2: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
+      ),
+      Circle: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle></svg>
+      ),
+      Music: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+      ),
+      PlayCircle: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>
+      ),
+      Edit3: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+      ),
+      Check: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+      ),
+      History: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><polyline points="3 3 3 8 8 8"></polyline><line x1="12" y1="7" x2="12" y2="12"></line><line x1="12" y1="12" x2="16" y2="14"></line></svg>
+      ),
+      Trash2: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+      ),
+      Gamepad2: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="6" y1="12" x2="10" y2="12"></line><line x1="8" y1="10" x2="8" y2="14"></line><line x1="15" y1="13" x2="15.01" y2="13"></line><line x1="18" y1="11" x2="18.01" y2="11"></line><rect x="2" y="6" width="20" height="12" rx="3" ry="3"></rect></svg>
+      ),
+      Star: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+      ),
+      Users: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+      ),
+      X: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      )
+    };
+
+    // ==========================================
+    // DATA STATIS (BANK SOAL KUIS, MATERI KELAS 10, DLL)
+    // ==========================================
+
+    const KELAS_10_MATERI = {
+      capek: [
+        {
+          id: 'seni_budaya',
+          mapel: 'Seni Budaya',
+          topik: 'Pameran Seni Rupa',
+          deskripsi: 'Belajar apresiasi seni dengan santai melalui karya visual yang menenangkan.',
+          youtubeQuery: 'Apresiasi Pameran Seni Rupa Kelas 10 SMA',
+          ringkasan: `🎨 **Pameran Seni Rupa Kelas 10** 🎨
+
+Selamat datang di sesi apresiasi seni rupa yang damai! Mari kita mengistirahatkan pikiran yang lelah sejenak dengan menyelami keindahan estetika rupa tanpa rasa tertekan. Di sini, kita akan mengeksplorasi bagaimana karya seni lahir dari jiwa dan disajikan secara apik dalam sebuah pameran publik.
+
+Pameran seni rupa pada dasarnya adalah media komunikasi visual antara seniman (sebagai kreator) dengan masyarakat luas (sebagai apresiator). Melalui media ini, seniman dapat menyampaikan pesan sosial, kritik, ataupun rasa keindahan yang ia rasakan langsung ke dalam benak kita secara subliminal.
+
+Bagi kita sebagai siswa, menyelenggarakan atau mengunjungi pameran bukan hanya soal bersenang-senang melihat gambar yang bagus. Aktivitas ini melatih kepekaan rasa kita (estetika), memperluas wawasan kebudayaan, serta menumbuhkan rasa menghargai terhadap proses kreatif yang luar biasa sulit dari seorang manusia.
+
+Dalam pameran seni rupa sekolah, terdapat beberapa tujuan utama yang ingin dicapai. Salah satu yang paling penting adalah tujuan edukatif, di mana pameran menjadi sarana berekspresi bagi siswa untuk menampilkan karya terbaiknya sekaligus belajar berorganisasi di dalam kepanitiaan pameran.
+
+Selain itu, terdapat juga tujuan sosial kemanusiaan. Seringkali pameran seni rupa diadakan untuk menggalang dana guna disumbangkan kepada korban bencana alam, panti asuhan, atau pembangunan fasilitas umum. Ini membuktikan bahwa keindahan seni dapat menyembuhkan dunia secara nyata.
+
+Berdasarkan ragam karya yang dipamerkan, kita mengenal istilah pameran homogen dan pameran heterogen. Pameran homogen hanya memajang satu jenis karya seni saja, misalnya pameran lukisan cat air seluruhnya. Sedangkan pameran heterogen memadukan berbagai jenis media, mulai dari patung, keramik, instalasi modern, hingga karya kriya rajut.
+
+Dari segi jumlah peserta, pameran dapat dibagi menjadi pameran tunggal dan pameran kelompok. Pameran tunggal menampilkan seluruh karya dari satu orang seniman terpilih sepanjang hidupnya, sementara pameran kelompok memamerkan karya dari beberapa seniman (atau seluruh siswa dalam satu kelas/sekolah).
+
+Merencanakan sebuah pameran membutuhkan persiapan matang, mulai dari menentukan tema pameran yang menarik, menyusun proposal kegiatan, mengumpulkan karya-karya terbaik, hingga menyiapkan ruang pameran atau galeri yang nyaman dengan tata pencahayaan lampu sorot yang dramatis.
+
+Evaluasi pasca-pameran juga sangat krusial untuk dilakukan oleh panitia. Hal ini berguna untuk menilai tingkat keberhasilan acara, mengetahui kepuasan pengunjung melalui buku saran, serta menjadi bahan pembelajaran berharga untuk penyelenggaraan pameran kreatif berikutnya di masa mendatang.
+
+Sekarang, pejamkan matamu sejenak dan bayangkan kamu sedang melangkah pelan di sebuah lorong galeri seni yang wangi dan sunyi, menikmati goresan kuas penuh warna di bawah hangatnya lampu sorot kekuningan. Rasakan damai itu masuk ke dalam pikiranmu yang sedang lelah.
+
+✨ **15 Poin Penting yang Wajib Kamu Pahami:**
+1. **Definisi Utama:** Pameran seni rupa merupakan sarana komunikasi antara pencipta karya (seniman) dan penikmat karya (apresiator).
+2. **Fungsi Apresiasi:** Membantu masyarakat memahami, menilai, menghargai, dan mencintai nilai-nilai estetis dalam karya seni rupa.
+3. **Fungsi Edukasi:** Menumbuhkan kesadaran berkesenian dan melatih keterampilan motorik serta organisasi siswa di sekolah.
+4. **Tujuan Komersial:** Kegiatan pameran yang ditujukan untuk menjual karya seni rupa demi kelangsungan hidup profesional seniman.
+5. **Tujuan Kemanusiaan:** Pameran yang diadakan khusus untuk penggalangan dana kemanusiaan, sosial, atau pelestarian lingkungan.
+6. **Kategori Homogen:** Pameran yang memamerkan satu medium seni saja secara seragam (contoh: galeri seni foto hitam putih).
+7. **Kategori Heterogen:** Pameran yang menggabungkan banyak media seni rupa berbeda secara bersamaan dalam satu ruang pamer.
+8. **Pameran Tunggal:** Pertunjukan seni yang disponsori oleh satu seniman mandiri untuk menunjukkan portofolionya.
+9. **Pameran Kelompok:** Pertunjukan seni kolaboratif yang diikuti oleh beberapa orang seniman, komunitas, atau siswa satu sekolah.
+10. **Tahap Perencanaan:** Meliputi penentuan tema pameran, pembuatan rencana anggaran biaya, penentuan waktu, dan pembuatan proposal.
+11. **Struktur Panitia:** Terdiri dari ketua pameran, sekretaris, bendahara, seksi kurasi karya, seksi dekorasi ruang, dan seksi humas.
+12. **Tata Letak Karya:** Karya dua dimensi dipajang sejajar dengan mata pengunjung, sedangkan tiga dimensi diletakkan di atas podium datar.
+13. **Fungsi Pencahayaan (Lighting):** Menggunakan lampu sorot khusus untuk memunculkan detail tekstur dan keaslian warna dari karya seni.
+14. **Buku Kesan & Saran:** Sarana penting bagi pengunjung untuk memberikan umpan balik objektif demi peningkatan kualitas seniman.
+15. **Evaluasi Akhir:** Kegiatan refleksi panitia pasca-pameran untuk menilai kelemahan sistem kerja dan pencapaian target pengunjung.`
+        },
+        {
+          id: 'b_inggris',
+          mapel: 'Bahasa Inggris',
+          topik: 'Narrative Text (Folklores)',
+          text: 'Folklores',
+          deskripsi: 'Membaca dongeng masa lalu yang seru untuk melatih kemampuan membaca bahasa Inggris.',
+          youtubeQuery: 'Narrative Text Folktale English Grade 10',
+          ringkasan: `📖 **Narrative Text (Folklore & Fairytales)** 📖
+
+Welcome, story lovers! Let's embark on a magical journey through folklore and myths around the world. Narrative Text is an imaginative story designed to entertain and engage readers, while quietly weaving in precious moral lessons that stay in our hearts forever.
+
+The primary social function of a narrative text is simply to amuse or entertain the readers with an interesting story. It takes us away from our busy and stressful school schedules to a fantasy land where talking animals, magical items, and ancient heroes exist.
+
+A narrative text is typically written in the past tense because it describes events that took place in a mythical or long-forgotten time. It relies heavily on time conjunctions and action verbs to keep the sequence of events exciting and flowing smoothly.
+
+To understand a narrative text deeply, we must study its generic structure. Every story begins with an Orientation. This is where the writer introduces the characters (who), the setting of place (where), and the setting of time (when) so that readers can visualize the scene.
+
+After the peaceful orientation, we enter the Complication. This is the heart of the story, where a problem or a conflict arises. The conflict can be internal (within a character's mind) or external (clashes with other characters, nature, or magical entities).
+
+The conflict then builds up to a Climax, which is the most exciting and tense moment of the story where the characters must make a life-changing decision. This is followed by the Falling Action, where things start to calm down.
+
+Next comes the Resolution, where the main characters successfully solve the complication. The story can end in a happy ending, a tragic sad ending, or sometimes a cliffhanger that leaves us wondering. Some stories also include a Coda or Re-orientation containing a beautiful moral lesson.
+
+There are many types of narrative texts, such as folktales (traditional stories passed down generations), fairytales (magical stories with fairies and giants), fables (stories featuring wise animals), and myths (sacred stories explaining natural events).
+
+Learning English through narrative texts is highly effective because our brains love stories. It helps us naturally absorb rich vocabularies, complex past tense sentences, direct speech punctuation, and expressive adjectives without memorizing dry rules.
+
+So, sit back, grab a warm drink, and read these stories with an open mind. Remember, just like the heroes in these folklores, you also have the strength and wisdom to overcome any challenges in your real life.
+
+✨ **15 Poin Penting yang Wajib Kamu Pahami:**
+1. **Definition:** Narrative Text adalah teks imajinatif berurutan kronologis yang bertujuan menghibur pembaca dan menyampaikan pesan moral.
+2. **Social Function:** Berfungsi untuk menghibur pembaca (*to amuse, entertain, or deal with actual/vicarious experience*).
+3. **Orientation:** Tahap pembuka teks yang mengenalkan tokoh cerita, tempat kejadian, dan kapan waktu cerita dimulai.
+4. **Complication:** Bagian teks di mana masalah/konflik mulai berkembang dan dialami oleh tokoh utama cerita.
+5. **Climax:** Puncak ketegangan atau titik paling kritis dari konflik sebelum akhirnya dicarikan jalan keluar.
+6. **Resolution:** Tahap akhir di mana konflik utama berhasil diselesaikan, baik berujung bahagia maupun berakhir menyedihkan.
+7. **Coda/Re-orientation:** Bagian penutup opsional berisi kesimpulan moral atau perubahan sikap dari karakter setelah melewati petualangan.
+8. **Language Feature - Past Tense:** Menggunakan kata kerja lampau seperti *lived, walked, came, spoke* secara dominan.
+9. **Time Connectors:** Menggunakan kata sambung penunjuk waktu untuk mengurutkan peristiwa (e.g., *Once upon a time, next, then, finally*).
+10. **Action Verbs:** Menggunakan kata kerja aksi fisik yang menggambarkan tindakan tokoh (e.g., *ran, fought, climbed, built*).
+11. **Adverbs of Time:** Penggunaan keterangan waktu khas dongeng masa lalu (e.g., *One sunny morning, long ago, in olden times*).
+12. **Fables Category:** Jenis teks narasi di mana tokoh utamanya adalah hewan berperilaku mirip manusia (contoh: *The Tortoise and the Hare*).
+13. **Folklores Category:** Cerita rakyat turun-temurun yang menjelaskan asal-usul daerah atau petualangan pahlawan lokal (contoh: *Malin Kundang*).
+14. **Direct Speech:** Menggunakan kalimat dialog langsung bersuhu *Present Tense* dalam tanda kutip untuk menghidupkan percakapan karakter.
+15. **Moral Value Analysis:** Kemampuan pembaca menyimpulkan nasihat hidup positif yang tersirat dari akhir cerita perjuangan sang tokoh.`
+        },
+        {
+          id: 'prakarya',
+          mapel: 'Prakarya & Kewirausahaan',
+          topik: 'Kerajinan Non-Benda',
+          deskripsi: 'Eksplorasi ide kerajinan berbasis budaya tradisional nusantara yang kaya warna.',
+          youtubeQuery: 'Kerajinan Budaya Non Benda Kelas 10 SMA',
+          ringkasan: `💡 **Kerajinan Berdasarkan Inspirasi Budaya Non-Benda** 💡
+
+Halo calon wirausahawan masa depan! Mari belajar mendesain produk kreatif tanpa beban. Nusantara kita sangat kaya akan budaya takbenda (*non-benda*), seperti cerita rakyat, tarian tradisional, pantun, dan mitologi adat yang luar biasa eksotis.
+
+Budaya non-benda ini bisa kita jadikan inspirasi utama untuk menciptakan kerajinan fisik modern bernilai estetis dan ekonomis tinggi. Ini adalah cara luar biasa untuk menjaga kelestarian budaya bangsa sekaligus mendatangkan peluang usaha baru.
+
+Sebagai contoh, kisah legendaris petualangan Gatotkaca dari pewayangan dapat kita transformasikan menjadi hiasan lampu kamar minimalis, gantungan kunci berbahan resin, kaos distro bertema etnik kekinian, ataupun desain stiker laptop estetis.
+
+Langkah pertama dalam memulai wirausaha kerajinan ini adalah pencarian ide produk. Di sini kita bebas melakukan brainstorming: budaya lokal mana yang ingin kita angkat? Produk fungsional apa yang disukai oleh anak muda jaman sekarang?
+
+Setelah ide dikunci, buatlah sketsa kasar di atas kertas. Gambarlah beberapa alternatif desain, perhatikan keseimbangan bentuk, kegunaan praktis produk tersebut, serta warna-warni dinamis yang ingin kamu terapkan nantinya.
+
+Tahapan selanjutnya adalah mempersiapkan alat dan bahan produksi. Sangat direkomendasikan untuk menggunakan bahan baku ramah lingkungan yang melimpah ruah di sekitar lingkungan rumahmu, seperti bambu, serat alam, kayu sisa, atau plastik daur ulang.
+
+Selama proses produksi fisik kerajinan, faktor keselamatan kerja (*K3*) wajib diprioritaskan. Pastikan kamu berhati-hati saat menggunakan alat tajam, memakai masker pelindung debu saat mengampelas kayu, dan bekerja di ruangan berventilasi udara baik.
+
+Jangan lupakan kemasan produk (*packaging*). Kemasan yang didesain secara estetik dengan kardus cokelat ramah lingkungan tidak hanya melindungi produk dari kerusakan, tetapi juga memberikan kesan profesional dan premium di mata pembeli.
+
+Untuk memasarkan produk kerajinan non-benda ini, kita bisa menggunakan media sosial seperti Instagram dan TikTok. Buatlah konten video estetik yang menceritakan filosofi budaya di balik pembuatan kerajinanmu agar penonton merasa tertarik secara emosional.
+
+Belajar berwirausaha melatih kita menjadi pribadi mandiri, kreatif, dan tangguh. Ingatlah bahwa setiap pengusaha sukses dunia memulai langkah pertamanya dari ide sederhana yang dikembangkan dengan konsistensi penuh dan cinta!
+
+✨ **15 Poin Penting yang Wajib Kamu Pahami:**
+1. **Budaya Non-Benda:** Kekayaan budaya takbenda asli Indonesia seperti dongeng rakyat, upacara adat, pantun, tarian, dan lagu daerah.
+2. **Inspirasi Produk:** Proses mengubah nilai filosofis budaya takbenda menjadi barang kerajinan fisik fungsional yang bernilai jual tinggi.
+3. **Ide Kreatif:** Menghubungkan keunikan budaya lokal dengan tren kebutuhan pasar remaja masa kini agar produk laku terjual.
+4. **Sketsa Desain:** Gambar visual awal produk di kertas untuk menentukan dimensi, bentuk detail, estetika, dan warna kerajinan.
+5. **Bahan Baku Lokal:** Mengutamakan pemanfaatan bahan mentah yang melimpah di lingkungan sekitar agar biaya produksi lebih murah.
+6. **Konsep K3:** Keselamatan dan Kesehatan Kerja, wajib menggunakan masker, sarung tangan, atau pelindung saat melakukan proses manufaktur.
+7. **Prototyping:** Pembuatan produk percontohan awal berskala kecil untuk menguji kekuatan struktur dan fungsi fisik kerajinan.
+8. **Kemasan Pelindung (Primary Packaging):** Kemasan yang bersentuhan langsung dengan produk utama untuk melindungi dari benturan keras.
+9. **Kemasan Pengiriman (Secondary Packaging):** Kemasan tambahan luar seperti kardus berlogo estetik untuk pengiriman jarak jauh yang aman.
+10. **Harga Pokok Produksi (HPP):** Total biaya bahan baku ditambah upah tenaga kerja dibagi jumlah produk yang berhasil diproduksi.
+11. **Menentukan Harga Jual:** Menggabungkan biaya HPP dengan margin keuntungan logis yang ingin didapatkan perusahaan kecil kita.
+12. **Promosi Digital:** Memanfaatkan media sosial visual seperti TikTok dan Instagram untuk menjangkau pangsa pasar anak muda secara luas.
+13. **Storytelling Marketing:** Teknik iklan dengan menceritakan sejarah atau mitos budaya di balik produk untuk menyentuh hati calon pembeli.
+14. **Aspek Keberlanjutan (Eco-friendly):** Mendesain produk kerajinan yang tidak merusak lingkungan dan dapat didaur ulang kembali.
+15. **Evaluasi Keuangan:** Melakukan pencatatan kas masuk dan keluar secara teliti untuk menilai kesehatan finansial wirausaha pemula.`
+        }
+      ],
+      semangat: [
+        {
+          id: 'matematika',
+          mapel: 'Matematika Dasar',
+          topik: 'Trigonometri Dasar (Segitiga Siku-Siku)',
+          deskripsi: 'Ayo taklukkan rumus sudut istimewa dan perbandingan segitiga siku-siku!',
+          youtubeQuery: 'Trigonometri Dasar Kelas 10 SMA Lengkap',
+          ringkasan: `📐 **Trigonometri Dasar (Segitiga Siku-Siku)** 📐
+
+Kekuatan penuh! Pikiranmu sedang sangat tajam dan bersemangat sekarang! Mari kita taklukkan cabang matematika yang sangat legendaris ini: Trigonometri. Kata ini berasal dari bahasa Yunani, yaitu *trigonon* (tiga sudut) dan *metron* (mengukur).
+
+Trigonometri lahir dari kebutuhan para astronom kuno untuk memetakan rasi bintang di langit malam dan pelaut ulung untuk menavigasi kapal di tengah lautan luas. Konsep dasarnya berputar pada hubungan rasio perbandingan sisi-sisi pada segitiga siku-siku.
+
+Mari kita sepakati nama-nama sisi pada segitiga siku-siku berdasarkan sudut referensi $\\theta$. Sisi yang berada tepat di hadapan sudut disebut sisi **Depan**, sisi di samping sudut disebut sisi **Samping**, dan sisi terpanjang miring disebut **Miring**.
+
+Rasio perbandingan pertama yang paling populer adalah **Sinus** (sin), didefinisikan sebagai panjang sisi depan dibagi sisi miring. Cara mudah menghafalnya adalah rumus asyik **Demi** (Depan / Miring).
+
+Rasio kedua adalah **Cosinus** (cos), didefinisikan sebagai panjang sisi samping dibagi sisi miring. Jembatan keledai untuk menghafalnya adalah rumus cerdik **Sami** (Samping / Miring).
+
+Rasio ketiga adalah **Tangen** (tan), didefinisikan sebagai panjang sisi depan dibagi sisi samping. Kita bisa menghafalnya dengan jembatan keledai super populer **Desa** (Depan / Samping).
+
+Selain tiga rasio utama di atas, terdapat juga rasio kebalikan yang tak kalah penting, yaitu Cosecant (cosec = miring/depan), Secant (sec = miring/samping), dan Cotangent (cot = samping/depan).
+
+Di dalam matematika, terdapat sudut-sudut istimewa yang nilai perbandingan trigonometrinya sangat cantik dan wajib kita kuasai di luar kepala, yaitu sudut $0^\\circ, 30^\\circ, 45^\\circ, 60^\\circ,$ dan $90^\\circ$.
+
+Salah satu identitas trigonometri yang paling mendasar, agung, dan sering keluar di soal ujian fisika maupun matematika adalah teorema Pythagoras yang diubah menjadi bentuk trigonometri:
+$$\\sin^2 \\theta + \\cos^2 \\theta = 1$$
+
+Trigonometri banyak sekali digunakan dalam kehidupan nyata, mulai dari teknik sipil untuk menghitung kemiringan jembatan, pembuatan grafis komputer 3D di game favoritmu, hingga melacak ketinggian pohon tanpa perlu memanjatnya fisik!
+
+✨ **15 Poin Penting yang Wajib Kamu Pahami:**
+1. **Asal Kata:** Trigonometri berasal dari bahasa Yunani *trigonon* (segitiga) dan *metron* (pengukuran), berfokus pada hubungan sudut dan sisi.
+2. **Segitiga Siku-Siku:** Landasan utama perhitungan trigonometri dasar, di mana salah satu sudutnya bernilai tepat $90^\\circ$.
+3. **Sisi Depan (Opposite):** Sisi segitiga siku-siku yang posisinya berada tepat di seberang atau berhadapan langsung dengan sudut $\\theta$.
+4. **Sisi Samping (Adjacent):** Sisi yang terletak di sebelah sudut $\\theta$ (bukan sisi miring terpanjang).
+5. **Sisi Miring (Hypotenuse):** Sisi terpanjang segitiga siku-siku yang posisinya berhadapan langsung dengan sudut siku-siku $90^\\circ$.
+6. **Sinus ($\\sin \\theta$):** Perbandingan panjang sisi depan dengan sisi miring. Rumus cepatnya: $\\sin \\theta = \\frac{\\text{Depan}}{\\text{Miring}}$ (Demi).
+7. **Cosinus ($\\cos \\theta$):** Perbandingan panjang sisi samping dengan sisi miring. Rumus cepatnya: $\\cos \\theta = \\frac{\\text{Samping}}{\\text{Miring}}$ (Sami).
+8. **Tangen ($\\tan \\theta$):** Perbandingan panjang sisi depan dengan sisi samping. Rumus cepatnya: $\\tan \\theta = \\frac{\\text{Depan}}{\\text{Samping}}$ (Desa).
+9. **Hubungan Tangen:** Nilai tangen juga dapat diperoleh dari pembagian nilai sinus dengan cosinus: $\\tan \\theta = \\frac{\\sin \\theta}{\\cos \\theta}$.
+10. **Cosecant ($\\csc \\theta$):** Kebalikan dari perbandingan sinus, didefinisikan sebagai $\\csc \\theta = \\frac{1}{\\sin \\theta} = \\frac{\\text{Miring}}{\\text{Depan}}$.
+11. **Secant ($\\sec \\theta$):** Kebalikan dari perbandingan cosinus, didefinisikan sebagai $\\sec \\theta = \\frac{1}{\\cos \\theta} = \\frac{\\text{Miring}}{\\text{Samping}}$.
+12. **Cotangent ($\\cot \\theta$):** Kebalikan dari perbandingan tangen, didefinisikan sebagai $\\cot \\theta = \\frac{1}{\\tan \\theta} = \\frac{\\text{Samping}}{\\text{Depan}}$.
+13. **Nilai Istimewa $30^\\circ$:** $\\sin 30^\\circ = \\frac{1}{2}$, $\\cos 30^\\circ = \\frac{1}{2}\\sqrt{3}$, dan $\\tan 30^\\circ = \\frac{1}{3}\\sqrt{3}$.
+14. **Identitas Trigonometri Utama:** Persamaan kuadrat trigonometri mendasar yang selalu konstan: $\\sin^2 \\theta + \\cos^2 \\theta = 1$.
+15. **Aplikasi Klinometer:** Alat sederhana untuk mengukur sudut elevasi objek tinggi, memanfaatkan prinsip tangen sudut siku-siku.`
+        },
+        {
+          id: 'fisika',
+          mapel: 'Fisika',
+          topik: 'Usaha dan Energi',
+          deskripsi: 'Menghitung transfer energi mekanik dan pengaruh gaya terhadap perpindahan benda.',
+          youtubeQuery: 'Usaha dan Energi Fisika Kelas 10 SMA',
+          ringkasan: `⚡ **Usaha dan Energi (Mekanika)** ⚡
+
+Fokus penuh! Energimu sedang meluap-luap sekarang, mari kita arahkan untuk menaklukkan konsep dasar mekanika fisika: Usaha dan Energi. Dua konsep ini saling berkaitan erat seperti keping mata uang logam yang tak terpisahkan.
+
+Di dalam ilmu fisika, kata "Usaha" memiliki definisi ilmiah yang sangat spesifik dan berbeda dengan istilah usaha di kehidupan sehari-hari. Usaha ($W$) terjadi hanya jika ada gaya luar ($F$) yang menyebabkan sebuah benda mengalami perpindahan posisi ($s$).
+
+Jika kamu mendorong dinding beton sekencang mungkin sampai berkeringat, secara fisika usahamu bernilai nol ($W = 0$) karena dinding tersebut tidak berpindah tempat sama sekali. Menarik sekali, bukan?
+
+Rumus matematis untuk menghitung usaha yang dilakukan oleh sebuah gaya konstan adalah:
+$$W = F \\cdot s \\cdot \\cos \\theta$$
+Dimana $\\theta$ merupakan sudut kemiringan antara arah gaya tarik/dorong dengan arah perpindahan horizontal benda tersebut.
+
+Selanjutnya adalah "Energi", yang didefinisikan sebagai kemampuan atau kapasitas suatu objek untuk melakukan usaha. Energi bersifat kekal, ia tidak dapat diciptakan atau dimusnahkan, namun dapat berubah wujud dari satu bentuk ke bentuk lainnya.
+
+Bentuk energi pertama dalam mekanika adalah **Energi Kinetik** ($E_k$), yaitu energi yang dimiliki oleh setiap benda karena pergerakan atau kecepatannya. Rumus energinya adalah:
+$$E_k = \\frac{1}{2} m v^2$$
+
+Bentuk energi kedua adalah **Energi Potensial Gravitasi** ($E_p$), yaitu energi yang tersimpan di dalam suatu benda karena kedudukan posisi atau ketinggiannya terhadap permukaan bumi. Rumus energinya adalah:
+$$E_p = m \\cdot g \\cdot h$$
+
+Jika kita menjumlahkan Energi Potensial dan Energi Kinetik dari suatu sistem mekanik, kita akan mendapatkan nilai **Energi Mekanik** ($E_m$). Nilai energi mekanik ini akan selalu konstan selama tidak ada gaya gesek luar yang mengganggu:
+$$E_{m1} = E_{m2} \\implies E_{p1} + E_{k1} = E_{p2} + E_{k2}$$
+
+Hubungan antara usaha dan energi dirumuskan dalam Teorema Usaha-Energi, di mana usaha yang dilakukan oleh gaya luar net bernilai sama dengan perubahan energi kinetik total yang dialami benda tersebut.
+
+Ayo pertahankan tingkat fokus tinggimu! Fisika itu indah karena membantumu memahami bagaimana energi di alam semesta ini bergerak dan saling berinteraksi secara harmonis setiap detik.
+
+✨ **15 Poin Penting yang Wajib Kamu Pahami:**
+1. **Definisi Usaha ($W$):** Hasil kali titik antara gaya konstan yang bekerja pada benda dengan jarak perpindahan benda tersebut.
+2. **Syarat Usaha Bernilai Positif:** Terjadi apabila arah gaya luar searah dengan arah perpindahan benda (sudut $\\theta = 0^\\circ$).
+3. **Syarat Usaha Bernilai Nol:** Terjadi jika tidak ada perpindahan posisi ($s = 0$) atau gaya tegak lurus arah perpindahan (sudut $\\theta = 90^\\circ$).
+4. **Definisi Energi:** Kapasitas, kemampuan, atau daya dukung yang dimiliki oleh suatu benda untuk melakukan kerja atau usaha mekanis.
+5. **Hukum Kekekalan Energi:** Energi tidak dapat diciptakan atau dimusnahkan, ia hanya berubah bentuk dari satu sistem ke sistem lain.
+6. **Energi Kinetik ($E_k$):** Energi gerak benda bermassa $m$ dengan kecepatan $v$. Dirumuskan dengan rumus: $E_k = \\frac{1}{2} m v^2$.
+7. **Energi Potensial ($E_p$):** Energi posisi benda akibat ketinggian $h$ di medan gravitasi $g$. Dirumuskan dengan: $E_p = m \\cdot g \\cdot h$.
+8. **Energi Mekanik ($E_m$):** Energi total gabungan dari energi potensial dan energi kinetik pada suatu sistem ($E_m = E_p + E_k$).
+9. **Kekekalan Energi Mekanik:** Jika tidak ada gaya luar non-konservatif (seperti gesek), nilai energi mekanik awal selalu sama dengan akhir.
+10. **Usaha sebagai Perubahan Energi Kinetik:** Usaha total pada suatu benda sama dengan selisih energi kinetik akhir dan awal ($W = \\Delta E_k$).
+11. **Usaha sebagai Perubahan Energi Potensial:** Usaha gaya gravitasi sama dengan minus perubahan energi potensial ($W = -\\Delta E_p$).
+12. **Gaya Konservatif:** Gaya yang usahanya tidak bergantung lintasan, hanya titik awal dan akhir (contoh: gaya gravitasi dan pegas).
+13. **Gaya Non-Konservatif:** Gaya yang usahanya bergantung pada lintasan gerak benda (contoh utama: gaya gesek kinetis).
+14. **Daya ($P$):** Laju hantaran energi atau usaha yang dilakukan tiap satu satuan waktu. Dirumuskan: $P = \\frac{W}{t}$ dengan satuan Watt.
+15. **Satuan Joule:** Satuan standar internasional untuk usaha dan energi, setara dengan satu Newton meter ($1\\text{ J} = 1\\text{ N}\\cdot\\text{m}$).`
+        }
+      ],
+      sedih: [
+        {
+          id: 'sejarah',
+          mapel: 'Sejarah Indonesia',
+          topik: 'Kerajaan Hindu-Buddha di Nusantara',
+          deskripsi: 'Melakukan refleksi sejarah kejayaan bangsa masa lampau yang penuh hikmah berharga.',
+          youtubeQuery: 'Sejarah Kerajaan Hindu Buddha Kelas 10 SMA',
+          ringkasan: `🏛️ **Kerajaan Hindu-Buddha di Nusantara** 🏛️
+
+Sedang merasa sedih, sepi, atau melamun? Tidak apa-apa, mari kita melangkah perlahan ke mesin waktu sejarah. Menyelami kisah pasang surutnya dinasti kerajaan besar nusantara masa lampau bisa menjadi obat penyembuh jiwa yang sangat menenangkan.
+
+Sejak abad ke-4 Masehi, nusantara kita menjadi pusat perdagangan maritim dunia yang sangat ramai karena posisinya yang strategis di selat Malaka, menghubungkan rute dagang kekaisaran besar India dan Tiongkok.
+
+Pertemuan kebudayaan ini membawa pengaruh besar agama Hindu dan Buddha ke tengah masyarakat lokal. Menariknya, nenek moyang kita tidak menerima kebudayaan asing ini secara mentah-mentah, melainkan melakukan akulturasi budaya yang sangat indah.
+
+Salah satu bukti akulturasi tersebut adalah arsitektur candi megah di Indonesia. Candi Borobudur dan Prambanan menggabungkan teknologi bangunan India dengan bentuk punden berundak asli zaman megalitikum nusantara.
+
+Kerajaan Hindu tertua yang terdeteksi secara arkeologis adalah Kerajaan Kutai di Kalimantan Timur. Kita mengetahui keberadaannya berkat penemuan tujuh buah batu bertulis kuno berbentuk tiang peringatan bernama Yupa.
+
+Kemudian di Jawa Barat, berdiri Kerajaan Tarumanegara yang dipimpin oleh Raja Purnawarman yang terkenal sangat mencintai rakyatnya. Ia memimpin penggalian sungai Candrabhaga sepanjang 11 km untuk mencegah banjir dan mengairi sawah.
+
+Di pulau Sumatera, lahir Sriwijaya sebagai kerajaan maritim Buddha terbesar yang menguasai jalur perdagangan Selat Malaka. Sriwijaya menjadi pusat studi bahasa Sanskerta dan agama Buddha tingkat internasional yang disegani di Asia.
+
+Puncak kejayaan bersatu di bawah bendera Kerajaan Majapahit di Jawa Timur. Di bawah kepemimpinan Raja Hayam Wuruk dan Patih Gajah Mada yang legendaris, Majapahit berhasil menyatukan seluruh kepulauan nusantara.
+
+Patih Gajah Mada mengucapkan sebuah sumpah suci bersejarah bernama Sumpah Palapa, berjanji tidak akan menikmati kesenangan duniawi sebelum berhasil menyatukan pulau-pulau nusantara di bawah perlindungan Majapahit.
+
+Sejarah mengajarkan kita bahwa badai kesedihan dan keruntuhan dinasti besar adalah siklus kehidupan yang wajar. Namun, warisan seni, moral, dan jiwa perjuangan luhur mereka akan selalu abadi mengalir hangat di dalam darah kita hari ini.
+
+✨ **15 Poin Penting yang Wajib Kamu Pahami:**
+1. **Posisi Strategis Nusantara:** Selat Malaka menjadi jalur persimpangan perdagangan internasional antara India dan Tiongkok sejak awal masehi.
+2. **Proses Akulturasi:** Kebudayaan Hindu-Buddha berbaur harmonis dengan kepercayaan lokal animisme dan dinamisme nusantara.
+3. **Teori Brahmana:** Teori masuknya agama Hindu yang dibawa khusus oleh para pendeta atas undangan kepala suku atau raja lokal.
+4. **Teori Waisya:** Teori yang menyatakan penyebaran agama dilakukan secara damai oleh para pedagang India yang menetap sementara.
+5. **Teori Ksatria:** Menyatakan bahwa prajurit India melarikan diri akibat konflik politik, mendirikan koloni baru di nusantara.
+6. **Teori Arus Balik:** Menyatakan pemuda lokal berlayar belajar ke India, lalu pulang ke tanah air untuk mengajarkan agama Hindu-Buddha.
+7. **Kerajaan Kutai:** Kerajaan Hindu tertua di Indonesia yang terletak di hulu sungai Mahakam, Kalimantan Timur (Abad ke-4 M).
+8. **Prasasti Yupa:** Tujuh buah tiang batu tulis bertuliskan huruf Pallawa dan bahasa Sanskerta peninggalan utama Kerajaan Kutai.
+9. **Raja Mulawarman:** Raja Kutai yang terkenal sangat dermawan karena menyumbangkan 20.000 ekor sapi kepada para pendeta Brahmana.
+10. **Kerajaan Tarumanegara:** Kerajaan Hindu beraliran Wisnu di wilayah Jawa Barat, dipimpin oleh Raja Purnawarman yang agung.
+11. **Prasasti Ciaruteun:** Prasasti Tarumanegara yang memuat cap sepasang telapak kaki Raja Purnawarman bagaikan kaki Dewa Wisnu.
+12. **Kerajaan Sriwijaya:** Kerajaan maritim Buddha terbesar di Sumatera, menguasai Selat Malaka sebagai bandar perdagangan transnasional.
+13. **Pusat Pendidikan Buddha:** Sriwijaya diakui sebagai pusat studi agama Buddha terbesar di Asia Tenggara pada masa keemasannya.
+14. **Kerajaan Majapahit:** Kerajaan Hindu-Buddha terbesar di Jawa Timur yang didirikan oleh Raden Wijaya pasca-serbuan tentara Mongol.
+15. **Sumpah Palapa Gajah Mada:** Sumpah persatuan nusantara yang diucapkan Patih Gajah Mada pada masa pemerintahan Tribhuwana Tunggadewi.`
+        }
+      ]
+    };
+
+    const SPOTIFY_SONGS = {
+      capek: [
+        { title: "Snowman", artist: "Sia", mood: "Menenangkan", query: "Sia Snowman" },
+        { title: "To the Bone", artist: "Pamungkas", mood: "Santai", query: "Pamungkas To the Bone" },
+        { title: "remedy", artist: "Adele", mood: "Hangat", query: "Adele remedy" },
+        { title: "Fix You", artist: "Coldplay", mood: "Healing", query: "Coldplay Fix You" }
+      ],
+      semangat: [
+        { title: "Dynamite", artist: "BTS", mood: "Energetik", query: "BTS Dynamite" },
+        { title: "Shut Up and Dance", artist: "Walk the Moon", mood: "Upbeat", query: "Walk the Moon Shut Up and Dance" },
+        { title: "High Hopes", artist: "Panic! At The Disco", mood: "Optimis", query: "Panic At The Disco High Hopes" },
+        { title: "Starry Night", artist: "Peggy Gou", mood: "Dance", query: "Peggy Gou Starry Night" }
+      ],
+      sedih: [
+        { title: "Glimpse of Us", artist: "Joji", mood: "Melankolis", query: "Joji Glimpse of Us" },
+        { title: "Diri", artist: "Tulus", mood: "Self-healing", query: "Tulus Diri" },
+        { title: "Another Love", artist: "Tom Odell", mood: "Emosional", query: "Tom Odell Another Love" },
+        { title: "Evaluasi", artist: "Hindia", mood: "Memotivasi", query: "Hindia Evaluasi" }
+      ]
+    };
+
+    const EDUKASI_CHANNELS = [
+      { name: "Kok Bisa?", subs: "Kanal Sains & Wawasan Terpopuler", desc: "Animasi sains menarik yang menjawab pertanyaan random kamu.", url: "https://www.youtube.com/@KokBisa" },
+      { name: "Neuron", subs: "Edukasi Kesehatan & Biologi", desc: "Visualisasi keren seputar tubuh manusia, medis, dan biologi.", url: "https://www.youtube.com/@Neuronmedia" },
+      { name: "Satu Persen", subs: "Indonesian Life School", desc: "Belajar tentang kesehatan mental, produktivitas, dan cara hidup.", url: "https://www.youtube.com/@SatuPersenIndonesianLifeSchool" },
+      { name: "Ruangguru", subs: "Materi Kurikulum Sekolah", desc: "Rangkuman belajar mata pelajaran sekolah terlengkap di Indonesia.", url: "https://www.youtube.com/@ruangguru" }
+    ];
+
+    const GAME_EDUKASI = [
+      { name: "Duolingo", genre: "Bahasa Asing", desc: "Belajar kosakata, tata bahasa, dan percakapan asing secara interaktif & konsisten.", url: "https://www.duolingo.com/" },
+      { name: "Sudoku", genre: "Logika & Angka", desc: "Asah ketajaman berpikir, konsentrasi, dan pemecahan masalah dengan teka-teki angka klasik.", url: "https://sudoku.com/" },
+      { name: "GeoGuessr", genre: "Geografi Dunia", desc: "Uji radar penjelajahmu dengan menebak lokasi acak di bumi berdasarkan Google Street View.", url: "https://www.geoguessr.com/" },
+      { name: "CodeSpark", genre: "Coding & Logika", desc: "Belajar dasar pemrograman tanpa kata-kata, sangat cocok untuk pemula.", url: "https://codespark.com/" },
+      { name: "Toca Lab: Elements", genre: "Sains & Kimia", desc: "Mainkan eksperimen dengan 118 unsur kimia tabel periodik secara interaktif.", url: "https://tocaboca.com/app/toca-lab-elements/" },
+      { name: "Minecraft: Education", genre: "Multi-Disiplin Ilmu", desc: "Belajar matematika, sejarah, hingga kimia dalam dunia balok 3D.", url: "https://education.minecraft.net/" }
+    ];
+
+    const JADWAL_TEMPLATES = {
+      pemula: {
+        title: "Jadwal Belajar Dasar (Pemula 👶)",
+        deskripsi: "Siklus belajar intensitas ringan-sedang untuk membangun konsistensi tanpa memicu kelelahan mental.",
+        goldenHours: "Pagi Hari (08:00 - 10:00) & Sore Hari (16:00 - 17:30)",
+        sesiDurasi: 20, 
+        agenda: [
+          { waktu: "08:00 - 08:20", kegiatan: "Sesi Fokus 1: Baca Rangkuman Ringkas", durasiDetik: 1200 },
+          { waktu: "08:20 - 08:30", kegiatan: "Istirahat Ringan / Rileksasi Otot" },
+          { waktu: "16:00 - 16:20", kegiatan: "Sesi Fokus 2: Tonton 1 Video Edukasi", durasiDetik: 1200 },
+          { waktu: "16:20 - 16:30", kegiatan: "Camilan Sore & Peregangan" },
+          { waktu: "19:30 - 19:50", kegiatan: "Sesi Fokus 3: Tulis Diary Belajar", durasiDetik: 1200 }
+        ]
+      },
+      biasa: {
+        title: "Jadwal Belajar Intensif (Sudah Terbiasa 🔥)",
+        deskripsi: "Siklus Deep Work intensitas tinggi bagi pejuang belajar tangguh yang mengincar pemahaman konsep kompleks.",
+        goldenHours: "Pagi Subuh (05:00 - 07:00) & Malam Hari (19:30 - 21:30)",
+        sesiDurasi: 50, 
+        agenda: [
+          { waktu: "05:00 - 05:50", kegiatan: "Sesi Deep Work 1: Trigonometri / Fisika", durasiDetik: 3000 },
+          { waktu: "05:50 - 06:00", kegiatan: "Istirahat Minum Air Hangat" },
+          { waktu: "19:30 - 20:20", kegiatan: "Sesi Deep Work 2: Latihan Kuis & Analisis Soal", durasiDetik: 3000 },
+          { waktu: "20:20 - 20:30", kegiatan: "Istirahat & Dengarkan Musik Santai" },
+          { waktu: "20:30 - 21:20", kegiatan: "Sesi Deep Work 3: Penulisan Jurnal / Re-teaching", durasiDetik: 3000 }
+        ]
+      }
+    };
+
+    const METODE_KULIAH = {
+      feynman: {
+        nama: "Teknik Feynman (Re-Teaching)",
+        slogan: "Jika kamu tidak bisa menjelaskannya dengan sederhana, kamu belum memahaminya.",
+        langkah: [
+          "1. Tulis sub-materi yang ingin kamu kuasai di selembar kertas kosong.",
+          "2. Jelaskan konsep tersebut seolah-olah kamu mengajari anak berumur 8 tahun.",
+          "3. Identifikasi bagian mana dari penjelasanmu yang masih membingungkan atau macet.",
+          "4. Buka kembali buku materi, perbaiki celah pemahaman tersebut, lalu sederhanakan lagi."
+        ],
+        interactivePlaceholder: "Tulis penjelasan super sederhanamu di sini..."
+      },
+      blurting: {
+        nama: "Metode Blurting (Mind Dump)",
+        slogan: "Uji batas daya ingat aktif otakmu dalam tekanan waktu yang singkat.",
+        langkah: [
+          "1. Baca satu halaman materi kurikulum secara fokus selama 5-10 menit.",
+          "2. Tutup buku belajarmu rapat-rapat.",
+          "3. Tuliskan kembali SECARA CEPAT semua hal yang kamu ingat tanpa melihat buku.",
+          "4. Ambil pulpen warna merah, buka buku, dan tulis bagian penting yang terlewat."
+        ],
+        interactivePlaceholder: "Tutup bukumu! Ketik semua yang kamu ingat dalam kotak Blurting simulator di bawah!"
+      },
+      recall: {
+        nama: "Active Recall & Spaced Repetition",
+        slogan: "Belajar berkali-kali dengan jarak waktu pintar agar masuk ke ingatan jangka panjang.",
+        langkah: [
+          "1. Alih-alih hanya membaca ulang materi, buatlah daftar pertanyaan dari rangkuman.",
+          "2. Jawab pertanyaan tersebut langsung dari ingatan kepalamu (*Active Recall*).",
+          "3. Ulangi sesi tes mandiri ini dalam interval waktu: Hari ke-1, Hari ke-3, Hari ke-7, dan Hari ke-30.",
+          "4. Metode ini mencegah terjadinya 'Ilusi Kompetensi' saat belajar."
+        ],
+        interactivePlaceholder: "Buat 1 pertanyaan menantang seputar materimu hari ini di sini..."
+      },
+      sq3r: {
+        nama: "Teknik SQ3R (Sistem Membaca)",
+        slogan: "Metode membaca kritis tingkat tinggi agar informasi mengunci erat di memori.",
+        langkah: [
+          "1. Survey: Amati cepat daftar isi, sub-judul, gambar, dan tabel materi.",
+          "2. Question: Ubah sub-judul menjadi kalimat pertanyaan yang memicu rasa penasaran.",
+          "3. Read: Baca teliti seluruh isi materi untuk mencari jawaban atas pertanyaanmu.",
+          "4. Recite: Ucapkan kembali jawaban tersebut menggunakan bahasamu sendiri tanpa melihat teks.",
+          "5. Review: Baca ulang bagian-bagian kunci untuk mengukuhkan pemahaman menyeluruh."
+        ],
+        interactivePlaceholder: "Tulis sub-judul materi yang barusan kamu Survey di sini..."
+      }
+    };
+
+    const BANK_KUIS = [
+      {
+        tanya: "Apakah lambang kimia dari air murni di alam semesta?",
+        opsi: ["A. CO2", "B. H2O", "C. NaCl", "D. O2"],
+        kunci: 1, // B
+        info: "H2O adalah singkatan dari Hidrogen Dioksida yang merupakan rumus kimia murni air."
+      },
+      {
+        tanya: "Siapakah penemu gaya gravitasi saat melihat apel jatuh?",
+        opsi: ["A. Albert Einstein", "B. Nikola Tesla", "C. Isaac Newton", "D. Galileo Galilei"],
+        kunci: 2, // C
+        info: "Sir Isaac Newton menemukan hukum gravitasi setelah mengamati sebuah apel jatuh dari pohonnya."
+      },
+      {
+        tanya: "Benua terbesar di dunia berdasarkan luas wilayah daratan adalah...",
+        opsi: ["A. Benua Afrika", "B. Benua Asia", "C. Benua Amerika", "D. Benua Eropa"],
+        kunci: 1, // B
+        info: "Benua Asia mencakup sekitar 30% dari total luas daratan di Bumi."
+      },
+      {
+        tanya: "Planet terdekat kedua dari Matahari di tata surya kita adalah...",
+        opsi: ["A. Merkurius", "B. Venus", "C. Bumi", "D. Mars"],
+        kunci: 1, // B
+        info: "Venus berada di urutan kedua setelah Merkurius, dan merupakan planet terpanas."
+      },
+      {
+        tanya: "Sumpah Pemuda dibacakan pada tanggal berapa?",
+        opsi: ["A. 17 Agustus 1945", "B. 20 Mei 1908", "C. 28 Oktober 1928", "D. 1 Juni 1945"],
+        kunci: 2, // C
+        info: "Sumpah Pemuda diikrarkan pada Kongres Pemuda II tanggal 28 Oktober 1928."
+      },
+      {
+        tanya: "Dalam pelajaran Fisika, apa satuan SI dari usaha (Work)?",
+        opsi: ["A. Watt", "B. Joule", "C. Pascal", "D. Newton"],
+        kunci: 1, // B
+        info: "Satuan SI untuk usaha dan energi adalah Joule (J)."
+      },
+      {
+        tanya: "Berapakah hasil dari akar kuadrat dari 144?",
+        opsi: ["A. 10", "B. 11", "C. 12", "D. 14"],
+        kunci: 2, // C
+        info: "12 dikali 12 sama dengan 144."
+      },
+      {
+        tanya: "Siapa raja Tarumanegara yang terkenal dengan tapak kakinya di prasasti?",
+        opsi: ["A. Mulawarman", "B. Purnawarman", "C. Hayam Wuruk", "D. Raden Wijaya"],
+        kunci: 1, // B
+        info: "Raja Purnawarman mengabadikan tapak kakinya di Prasasti Ciaruteun."
+      },
+      {
+        tanya: "Hewan mamalia unik yang dapat terbang bebas adalah...",
+        opsi: ["A. Burung Unta", "B. Kelelawar", "C. Tupai terbang", "D. Elang"],
+        kunci: 1, // B
+        info: "Kelelawar adalah satu-satunya hewan mamalia yang benar-benar bisa mengepakkan sayap untuk terbang."
+      },
+      {
+        tanya: "Samudra terdalam dan terluas di dunia adalah...",
+        opsi: ["A. Samudra Atlantik", "B. Samudra Hindia", "C. Samudra Pasifik", "D. Samudra Arktik"],
+        kunci: 2, // C
+        info: "Samudra Pasifik mencakup lebih dari sepertiga permukaan Bumi dan memiliki Palung Mariana."
+      },
+      {
+        tanya: "Zat hijau daun yang berperan penting dalam proses fotosintesis adalah...",
+        opsi: ["A. Stomata", "B. Klorofil", "C. Karotenoid", "D. Selulosa"],
+        kunci: 1, // B
+        info: "Klorofil berfungsi menangkap energi cahaya matahari untuk mengubah air dan CO2 menjadi glukosa."
+      },
+      {
+        tanya: "Candi Borobudur yang megah bercorak agama apa?",
+        opsi: ["A. Hindu", "B. Buddha", "C. Islam", "D. Kristen"],
+        kunci: 1, // B
+        info: "Borobudur adalah candi atau kuil Buddha terbesar di dunia, dibangun pada masa dinasti Syailendra."
+      },
+      {
+        tanya: "Penemu lampu pijar komersial pertama yang sukses adalah...",
+        opsi: ["A. Thomas Alva Edison", "B. Alexander Graham Bell", "C. Wright Bersaudara", "D. James Watt"],
+        kunci: 0, // A
+        info: "Thomas Alva Edison mempatenkan lampu pijar praktis pertamanya pada tahun 1879."
+      },
+      {
+        tanya: "Gas yang paling banyak terdapat di atmosfer Bumi kita adalah...",
+        opsi: ["A. Oksigen", "B. Karbondioksida", "C. Nitrogen", "D. Hidrogen"],
+        kunci: 2, // C
+        info: "Atmosfer kita terdiri dari sekitar 78% gas Nitrogen (N2), sedangkan Oksigen hanya sekitar 21%."
+      },
+      {
+        tanya: "Buku fiksi 'Laskar Pelangi' ditulis oleh sastrawan Indonesia ternama...",
+        opsi: ["A. Pramoedya Ananta Toer", "B. Andrea Hirata", "C. Tere Liye", "D. Dee Lestari"],
+        kunci: 1, // B
+        info: "Andrea Hirata menulis novel Laskar Pelangi berdasarkan pengalaman masa kecilnya di pulau Belitung."
+      }
+    ];
+
+    // ==========================================
+    // FLOATING BACKGROUND
+    // ==========================================
+    const FloatingBackground = ({ mood }) => {
+      const getEmojis = () => {
+        switch (mood) {
+          case 'capek': return ['💤', '🛌', '☕', '☁️', '🌙', '🍵', '💤'];
+          case 'semangat': return ['🔥', '⚡', '🚀', '🎯', '✏️', '🏆', '💪'];
+          case 'sedih': return ['💙', '🌧️', '🧸', '🕯', '🍪', '📚', '🩹'];
+          default: return ['✨', '🎓', '📝', '🌟', '🦄', '🌈', '🎨'];
+        }
+      };
+
+      const getGradient = () => {
+        switch (mood) {
+          case 'capek': return 'from-emerald-400 via-teal-300 to-amber-200';
+          case 'semangat': return 'from-orange-500 via-rose-400 to-amber-300';
+          case 'sedih': return 'from-indigo-500 via-purple-300 to-sky-300';
+          default: return 'from-violet-500 via-pink-400 to-amber-300';
+        }
+      };
+
+      const emojis = getEmojis();
+
+      return (
+        <div className={`fixed inset-0 -z-50 overflow-hidden bg-gradient-to-tr ${getGradient()} transition-colors duration-1000 animate-gradient-slow`}>
+          <div className="absolute top-10 left-10 w-[24rem] h-[24rem] bg-pink-400/30 rounded-full blur-3xl animate-pulse" />
+          <div className="absolute bottom-20 right-10 w-[30rem] h-[30rem] bg-indigo-400/25 rounded-full blur-3xl animate-bounce-slow" />
+          <div className="absolute top-1/2 left-1/3 w-[15rem] h-[15rem] bg-amber-300/30 rounded-full blur-2xl animate-pulse" style={{ animationDuration: '4s' }} />
+          <div className="absolute bottom-1/4 left-10 w-[20rem] h-[20rem] bg-teal-300/20 rounded-full blur-3xl animate-bounce-slow" style={{ animationDuration: '8s' }} />
+
+          {emojis.map((emoji, index) => {
+            const delay = index * 2.5;
+            const leftPosition = 8 + (index * 13);
+            const duration = 14 + (index * 2.5);
+            return (
+              <span
+                key={index}
+                className="absolute text-5xl opacity-35 select-none pointer-events-none animate-float-swing"
+                style={{
+                  left: `${leftPosition}%`,
+                  bottom: `-120px`,
+                  animationDelay: `${delay}s`,
+                  animationDuration: `${duration}s`,
+                }}
+              >
+                {emoji}
+              </span>
+            );
+          })}
+        </div>
+      );
+    };
+
+    // ==========================================
+    // MAIN APP COMPONENT
+    // ==========================================
+    function App() {
+      const [mood, setMood] = useState(null); 
+
+      // 1. DIARY STUDY STATE
+      const [diaries, setDiaries] = useState(() => {
+        const saved = localStorage.getItem('study_diaries');
+        return saved ? JSON.parse(saved) : [
+          {
+            id: 'sample-1',
+            title: 'Mencoba Fokus Hari Ini',
+            content: 'Belajar trigonometri dasar ternyata cukup menantang tapi seru kalau dicicil pelan-pelan!',
+            date: '29/05/2026',
+            moodIcon: '🔥'
+          }
+        ];
+      });
+      const [diaryTitle, setDiaryTitle] = useState('');
+      const [diaryContent, setDiaryContent] = useState('');
+
+      const saveDiary = (e) => {
+        e.preventDefault();
+        if (!diaryTitle.trim() || !diaryContent.trim()) return;
+
+        const emojiMap = { capek: '💤', semangat: '🔥', sedih: '💙' };
+        const newDiary = {
+          id: Date.now().toString(),
+          title: diaryTitle,
+          content: diaryContent,
+          date: new Date().toLocaleDateString('id-ID'),
+          moodIcon: emojiMap[mood] || '✨'
+        };
+
+        const updated = [newDiary, ...diaries];
+        setDiaries(updated);
+        localStorage.setItem('study_diaries', JSON.stringify(updated));
+        setDiaryTitle('');
+        setDiaryContent('');
+      };
+
+      const deleteDiary = (id) => {
+        const filtered = diaries.filter(d => d.id !== id);
+        setDiaries(filtered);
+        localStorage.setItem('study_diaries', JSON.stringify(filtered));
+      };
+
+      // 2. TIMERS & TASK LIST STATE
+      const [tasks, setTasks] = useState([
+        { id: 1, text: "Baca rangkuman materi kurikulum", done: false, minutes: 15 },
+        { id: 2, text: "Tonton video edukasi interaktif", done: false, minutes: 25 },
+        { id: 3, text: "Uji kemampuan lewat kuis santai", done: false, minutes: 10 },
+        { id: 4, text: "Tulis ringkasan harian di Diary Belajar", done: false, minutes: 5 }
+      ]);
+
+      const toggleTask = (id) => {
+        setTasks(tasks.map(t => t.id === id ? { ...t, done: !t.done } : t));
+      };
+
+      // TIMER LOGIC
+      const [timerActive, setTimerActive] = useState(false);
+      const [timerSeconds, setTimerSeconds] = useState(1500); 
+      const [activeTaskName, setActiveTaskName] = useState(null);
+      const intervalRef = useRef(null);
+
+      const startTimerForTask = (task) => {
+        setTimerSeconds(task.minutes * 60);
+        setActiveTaskName(task.text);
+        setTimerActive(true);
+      };
+
+      const loadManualDuration = (seconds, label) => {
+        setTimerActive(false);
+        setTimerSeconds(seconds);
+        setActiveTaskName(label);
+        setAlertMessage(`⏰ Sesi belajar "${label}" berhasil dimuat ke Pomodoro Timer! Silakan tekan tombol Mulai.`);
+      };
+
+      useEffect(() => {
+        if (timerActive) {
+          intervalRef.current = setInterval(() => {
+            setTimerSeconds(prev => {
+              if (prev <= 1) {
+                clearInterval(intervalRef.current);
+                setTimerActive(false);
+                setAlertMessage(`⏰ Hebat! Kamu telah menyelesaikan sesi fokus: "${activeTaskName || 'Belajar'}"`);
+                return 0;
+              }
+              return prev - 1;
+            });
+          }, 1000);
+        } else {
+          clearInterval(intervalRef.current);
+        }
+        return () => clearInterval(intervalRef.current);
+      }, [timerActive, activeTaskName]);
+
+      const formatTime = (seconds) => {
+        const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+        const s = (seconds % 60).toString().padStart(2, '0');
+        return `${m}:${s}`;
+      };
+
+      // 3. MUSIC SECTION STATES
+      const [claimedSongs, setClaimedSongs] = useState({});
+      const [musicSearchQuery, setMusicSearchQuery] = useState('');
+
+      const claimMusicPoints = (songId) => {
+        if (!claimedSongs[songId]) {
+          setClaimedSongs(prev => ({ ...prev, [songId]: true }));
+        }
+      };
+
+      const handleSpotifySearchSubmit = (e) => {
+        e.preventDefault();
+        if (!musicSearchQuery.trim()) return;
+        const spotifyUrl = `https://open.spotify.com/search/${encodeURIComponent(musicSearchQuery)}`;
+        window.open(spotifyUrl, '_blank');
+      };
+
+      // 4. SMART STUDY SEARCH
+      const [globalSearch, setGlobalSearch] = useState('');
+      const handleGlobalSearch = (e) => {
+        e.preventDefault();
+        if (!globalSearch.trim()) return;
+        window.open(`https://www.google.com/search?q=${encodeURIComponent(globalSearch)}`, '_blank');
+        setGlobalSearch('');
+      };
+
+      // 5. DETAIL MATERI MODAL STATE
+      const [activeMateri, setActiveMateri] = useState(null);
+
+      // ==========================================
+      // JADWAL & METODE MAHASISWA
+      // ==========================================
+      const [currentJadwalLevel, setCurrentJadwalLevel] = useState('pemula'); 
+      const [currentMetodeKey, setCurrentMetodeKey] = useState('feynman'); 
+      
+      // INTERACTIVE ACTION STATES FOR METHODS
+      const [interactiveInput, setInteractiveInput] = useState('');
+      
+      // BLURTING SIMULATOR STATES
+      const [blurtingTimerActive, setBlurtingTimerActive] = useState(false);
+      const [blurtingTimerSeconds, setBlurtingTimerSeconds] = useState(60);
+      const [blurtingInputText, setBlurtingInputText] = useState('');
+      const [blurtingResult, setBlurtingResult] = useState(null);
+      const blurtingIntervalRef = useRef(null);
+
+      const startBlurtingSim = () => {
+        setBlurtingTimerActive(true);
+        setBlurtingTimerSeconds(60);
+        setBlurtingInputText('');
+        setBlurtingResult(null);
+      };
+
+      useEffect(() => {
+        if (blurtingTimerActive) {
+          blurtingIntervalRef.current = setInterval(() => {
+            setBlurtingTimerSeconds(prev => {
+              if (prev <= 1) {
+                clearInterval(blurtingIntervalRef.current);
+                setBlurtingTimerActive(false);
+                setBlurtingResult("Waktu habis! Kerja bagus! Sekarang ambil pulpen merah dan koreksi tulisanmu berdasarkan materi.");
+                return 0;
+              }
+              return prev - 1;
+            });
+          }, 1000);
+        } else {
+          clearInterval(blurtingIntervalRef.current);
+        }
+        return () => clearInterval(blurtingIntervalRef.current);
+      }, [blurtingTimerActive]);
+
+      const stopBlurtingSimManual = () => {
+        if (blurtingTimerActive) {
+          clearInterval(blurtingIntervalRef.current);
+          setBlurtingTimerActive(false);
+          setBlurtingResult("Simulasi selesai! Silakan bandingkan tulisanmu dengan buku cetak.");
+        }
+      };
+
+      const handleMethodActionSubmit = (e) => {
+        e.preventDefault();
+        if (!interactiveInput.trim()) return;
+        setInteractiveInput('');
+        setAlertMessage(`🎓 Luar biasa! Latihan metode belajar ini berhasil disimpan ke sistem studi lokal.`);
+      };
+
+      // ==========================================
+      // GAME STATE & TRIVIA CO-OP (10 SOAL, SCROLLABLE, TANPA WAKTU, PENANDA WARNA)
+      // ==========================================
+      const [quizMode, setQuizMode] = useState(null); 
+      const [quizActive, setQuizActive] = useState(false);
+      const [quizQuestions, setQuizQuestions] = useState([]);
+      const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
+      const [gameLockedByPlayer, setGameLockedByPlayer] = useState(null); 
+      const [scores, setScores] = useState({ P1: 0, P2: 0, Solo: 0 });
+      const [quizWinnerMsg, setQuizWinnerMsg] = useState(null);
+      const [selectedOption, setSelectedOption] = useState(null); 
+      const [isAnsweredInThisTurn, setIsAnsweredInThisTurn] = useState(false); 
+      const [feedbackMsg, setFeedbackMsg] = useState(null);
+
+      const startQuiz = (mode) => {
+        const shuffled = [...BANK_KUIS].sort(() => 0.5 - Math.random());
+        const selected = shuffled.slice(0, 10);
+        setQuizQuestions(selected);
+        setCurrentQuestionIdx(0);
+        setQuizMode(mode);
+        setScores({ P1: 0, P2: 0, Solo: 0 });
+        setGameLockedByPlayer(null);
+        setQuizActive(true);
+        setQuizWinnerMsg(null);
+        setFeedbackMsg(null);
+        setSelectedOption(null);
+        setIsAnsweredInThisTurn(false);
+      };
+
+      // Keyboard buzzer listener
+      useEffect(() => {
+        if (!quizActive || quizMode !== 'coop' || gameLockedByPlayer || isAnsweredInThisTurn) return;
+
+        const handleKeyDown = (e) => {
+          const key = e.key.toLowerCase();
+          if (key === 'a') {
+            pressBuzzer('P1');
+          } else if (key === 'l') {
+            pressBuzzer('P2');
+          }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+      }, [quizActive, quizMode, gameLockedByPlayer, isAnsweredInThisTurn]);
+
+      const pressBuzzer = (player) => {
+        if (gameLockedByPlayer || isAnsweredInThisTurn) return;
+        setGameLockedByPlayer(player);
+      };
+
+      const handleAnswerSelect = (optionIdx) => {
+        if (isAnsweredInThisTurn) return; 
+        setIsAnsweredInThisTurn(true);
+        setSelectedOption(optionIdx);
+
+        const q = quizQuestions[currentQuestionIdx];
+        const isCorrect = optionIdx === q.kunci;
+        const activePlayer = quizMode === 'coop' ? gameLockedByPlayer : 'Solo';
+
+        let diff = isCorrect ? 10 : -5;
+        
+        setScores(prev => ({
+          ...prev,
+          [activePlayer]: prev[activePlayer] + diff
+        }));
+
+        setFeedbackMsg({
+          player: activePlayer,
+          isCorrect,
+          correctText: q.opsi[q.kunci],
+          info: q.info
+        });
+      };
+
+      const nextQuestion = () => {
+        setFeedbackMsg(null);
+        setGameLockedByPlayer(null);
+        setSelectedOption(null);
+        setIsAnsweredInThisTurn(false);
+        
+        if (currentQuestionIdx < 9) {
+          setCurrentQuestionIdx(prev => prev + 1);
+        } else {
+          finishQuiz();
+        }
+      };
+
+      const finishQuiz = () => {
+        setQuizActive(false);
+        let winMsg = "";
+
+        if (quizMode === 'solo') {
+          winMsg = `🎉 Selesai! Kamu telah menjawab 10 pertanyaan dan mengumpulkan skor Solo sebanyak ${scores.Solo}.`;
+        } else {
+          if (scores.P1 > scores.P2) {
+            winMsg = `👑 Player 1 (A) Menang dengan skor ${scores.P1} vs ${scores.P2}!`;
+          } else if (scores.P2 > scores.P1) {
+            winMsg = `👑 Player 2 (L) Menang dengan skor ${scores.P2} vs ${scores.P1}!`;
+          } else {
+            winMsg = `🤝 Seri! Skor kalian sama-sama ${scores.P1}. Luar biasa kompak!`;
+          }
+        }
+
+        setQuizWinnerMsg(winMsg);
+      };
+
+      const [alertMessage, setAlertMessage] = useState(null);
+
+      return (
+        <div className="min-h-screen text-slate-800 font-sans antialiased pb-20 selection:bg-pink-300 selection:text-indigo-900">
+          {/* Background Dinamis & Pekat */}
+          <FloatingBackground mood={mood} />
+
+          {/* HEADER / NAVIGATION BAR */}
+          <header className="sticky top-0 z-40 backdrop-blur-xl bg-white/60 border-b border-white/80 px-6 py-4 shadow-sm transition-all">
+            <div className="max-w-7xl mx-auto flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="bg-gradient-to-br from-indigo-600 via-pink-500 to-amber-400 p-2.5 rounded-2xl shadow-md text-white">
+                  <Icon.Sparkles />
+                </div>
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <h1 className="text-xl md:text-2xl font-black tracking-tight text-indigo-950">MoodStudy</h1>
+                    <span className="text-[9px] font-black bg-indigo-600 text-white px-2 py-0.5 rounded-full uppercase tracking-wider">V2.2</span>
+                  </div>
+                  <p className="text-[10px] font-extrabold text-indigo-950/70">Asisten Belajar Interaktif & Kreatif</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-4">
+                {mood && (
+                  <button 
+                    onClick={() => { setMood(null); setQuizActive(false); }}
+                    className="bg-white hover:bg-slate-50 text-indigo-950 hover:text-rose-600 px-4 py-2 rounded-full border border-indigo-200 text-xs font-black flex items-center gap-1.5 shadow-sm transition-all transform active:scale-95"
+                  >
+                    <Icon.ArrowLeft /> <span className="ml-1.5">Menu Mood</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </header>
+
+          {/* AREA UTAMA */}
+          <main className="max-w-7xl mx-auto px-4 md:px-6 mt-8">
+
+            {/* LOBBY / PEMILIHAN MOOD UTAMA */}
+            {!mood ? (
+              <div className="py-12 flex flex-col items-center">
+                
+                {/* DEKORASI LOBBY ATAS */}
+                <div className="text-center max-w-2xl mb-12 animate-fade-in px-4">
+                  <div className="inline-flex items-center gap-1.5 bg-indigo-600/10 text-indigo-950 text-xs font-black px-4 py-2 rounded-full border border-indigo-200/50 mb-4 animate-subtle-pulse">
+                    <Icon.Sparkles /> <span className="ml-1">Platform Belajar Tanpa Stres No.1</span>
+                  </div>
+                  <h2 className="text-4xl md:text-6xl font-black text-indigo-950 tracking-tight leading-none mb-3">
+                    Bagaimana keadaan hatimu sekarang?
+                  </h2>
+                  <p className="text-slate-800 text-sm md:text-base font-bold opacity-90 leading-relaxed">
+                    Pilih salah satu mood di bawah. Kami akan langsung mengonfigurasi bento widget, musik Spotify, ringkasan belajar, dan sistem kuis untuk menyemangati harimu!
+                  </p>
+                </div>
+
+                {/* THREE 3D MOOD CARDS (DEKORATIF & INTERAKTIF) */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-5xl px-4">
+                  
+                  {/* MOOD 1: CAPEK */}
+                  <button
+                    onClick={() => setMood('capek')}
+                    className="group relative bg-white/70 backdrop-blur-xl border-3 border-white/90 rounded-[2.5rem] p-8 shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-3 flex flex-col justify-between text-center overflow-hidden h-[420px]"
+                  >
+                    <div className="absolute top-0 right-0 w-28 h-28 bg-teal-300/40 rounded-full blur-2xl group-hover:scale-150 transition-all" />
+                    <div className="absolute -left-10 -bottom-10 w-24 h-24 bg-amber-200/30 rounded-full blur-xl" />
+                    
+                    <div>
+                      <div className="text-7xl mb-4 transform group-hover:scale-110 transition-all duration-300">💤</div>
+                      <h3 className="text-2xl font-black text-teal-950 mb-1">Lagi Capek</h3>
+                      <p className="text-xs font-extrabold text-teal-900/80 mb-6">"Otak lelah, butuh materi ringan & rileks."</p>
+                    </div>
+
+                    <div className="space-y-2.5 text-left bg-white/50 p-4 rounded-2xl border border-teal-200/50 text-xs text-teal-950">
+                      <div className="flex items-center gap-2 font-bold">✨ <span className="text-[11px]">Seni Budaya & Dongeng</span></div>
+                      <div className="flex items-center gap-2 font-bold">🎵 <span className="text-[11px]">Lagu Santai Penenang</span></div>
+                      <div className="flex items-center gap-2 font-bold">🛌 <span className="text-[11px]">Belajar Pasif Tanpa Tekanan</span></div>
+                    </div>
+
+                    <div className="mt-6 bg-teal-500 group-hover:bg-teal-600 text-white font-black py-3 px-6 rounded-2xl text-xs shadow-md group-hover:shadow-lg transition-all flex items-center justify-center gap-2">
+                      Belajar Santai <Icon.ArrowRight />
+                    </div>
+                  </button>
+
+                  {/* MOOD 2: SEMANGAT */}
+                  <button
+                    onClick={() => setMood('semangat')}
+                    className="group relative bg-white/70 backdrop-blur-xl border-3 border-white/90 rounded-[2.5rem] p-8 shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-3 flex flex-col justify-between text-center overflow-hidden h-[420px]"
+                  >
+                    <div className="absolute top-0 right-0 w-28 h-28 bg-rose-400/35 rounded-full blur-2xl group-hover:scale-150 transition-all" />
+                    <div className="absolute -left-10 -bottom-10 w-24 h-24 bg-orange-300/30 rounded-full blur-xl animate-pulse" />
+
+                    <div>
+                      <div className="text-7xl mb-4 transform group-hover:scale-110 transition-all duration-300 animate-bounce" style={{ animationDuration: '3s' }}>🔥</div>
+                      <h3 className="text-2xl font-black text-rose-950 mb-1">Lagi Semangat</h3>
+                      <p className="text-xs font-extrabold text-rose-900/80 mb-6">"Siap menaklukkan rumus & tantangan berat!"</p>
+                    </div>
+
+                    <div className="space-y-2.5 text-left bg-white/50 p-4 rounded-2xl border border-rose-200/50 text-xs text-rose-950">
+                      <div className="flex items-center gap-2 font-bold">📐 <span className="text-[11px]">Trigonometri & Fisika</span></div>
+                      <div className="flex items-center gap-2 font-bold">⚡ <span className="text-[11px]">Fokus Sesi Pomodoro</span></div>
+                      <div className="flex items-center gap-2 font-bold">🏆 <span className="text-[11px]">Kuis Rebutan Nilai Sempurna</span></div>
+                    </div>
+
+                    <div className="mt-6 bg-orange-500 group-hover:bg-orange-600 text-white font-black py-3 px-6 rounded-2xl text-xs shadow-md group-hover:shadow-lg transition-all flex items-center justify-center gap-2">
+                      Gas Taklukkan! <Icon.ArrowRight />
+                    </div>
+                  </button>
+
+                  {/* MOOD 3: SEDIH */}
+                  <button
+                    onClick={() => setMood('sedih')}
+                    className="group relative bg-white/70 backdrop-blur-xl border-3 border-white/90 rounded-[2.5rem] p-8 shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-3 flex flex-col justify-between text-center overflow-hidden h-[420px]"
+                  >
+                    <div className="absolute top-0 right-0 w-28 h-28 bg-indigo-300/40 rounded-full blur-2xl group-hover:scale-150 transition-all" />
+                    <div className="absolute -left-10 -bottom-10 w-24 h-24 bg-sky-200/30 rounded-full blur-xl" />
+
+                    <div>
+                      <div className="text-7xl mb-4 transform group-hover:scale-110 transition-all duration-300">💙</div>
+                      <h3 className="text-2xl font-black text-indigo-950 mb-1">Lagi Sedih</h3>
+                      <p className="text-xs font-extrabold text-indigo-900/80 mb-6">"Butuh refleksi sejarah & lagu self-healing."</p>
+                    </div>
+
+                    <div className="space-y-2.5 text-left bg-white/50 p-4 rounded-2xl border border-indigo-200/50 text-xs text-indigo-950">
+                      <div className="flex items-center gap-2 font-bold">📜 <span className="text-[11px]">Sejarah Kerajaan Nusantara</span></div>
+                      <div className="flex items-center gap-2 font-bold">🧸 <span className="text-[11px]">Lagu Pengobat Hati & Jiwa</span></div>
+                      <div className="flex items-center gap-2 font-bold">🩹 <span className="text-[11px]">Belajar Sambil Refleksi Diri</span></div>
+                    </div>
+
+                    <div className="mt-6 bg-indigo-600 group-hover:bg-indigo-700 text-white font-black py-3 px-6 rounded-2xl text-xs shadow-md group-hover:shadow-lg transition-all flex items-center justify-center gap-2">
+                      Cari Ketenangan <Icon.ArrowRight />
+                    </div>
+                  </button>
+                </div>
+
+                {/* DEKORASI BAWAH LOBBY */}
+                <div className="mt-16 bg-white/40 backdrop-blur-md border border-white/60 p-4 rounded-3xl text-center max-w-md shadow-sm">
+                  <span className="text-xs font-extrabold text-indigo-950">💡 Tips:</span> <span className="text-xs font-bold text-indigo-950/80">Ubah mood belajarmu kapan saja dari tombol navigasi di atas!</span>
+                </div>
+              </div>
+            ) : (
+              // ==========================================
+              // DASHBOARD BENTO GRID (MOOD TERPILIH)
+              // ==========================================
+              <div className="space-y-6 animate-fade-in">
+                
+                {/* BANNER STATUS ATAS */}
+                <div className="bg-white/70 backdrop-blur-md border-2 border-white/95 rounded-[2rem] p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-md relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-pink-300/20 rounded-full blur-2xl" />
+                  <div className="absolute bottom-0 left-0 w-48 h-12 bg-indigo-400/10 rounded-full blur-xl" />
+                  
+                  <div className="flex items-center gap-4 relative z-10">
+                    <span className="text-5xl p-3 bg-white/90 rounded-3xl shadow-md border border-indigo-100 animate-subtle-pulse flex items-center justify-center">
+                      {mood === 'capek' ? '💤' : mood === 'semangat' ? '🔥' : '💙'}
+                    </span>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] uppercase font-black tracking-widest px-3 py-1 bg-indigo-600 text-white rounded-full">
+                          Kondisi Belajar Terpilih
+                        </span>
+                        <span className="text-xs font-bold text-slate-600">Terbuka Otomatis</span>
+                      </div>
+                      <h2 className="text-2xl md:text-3xl font-black text-indigo-950 tracking-tight mt-1">
+                        {mood === 'capek' && "Sesi Santai: Rehat Sejenak Sambil Belajar"}
+                        {mood === 'semangat' && "Sesi Produktif: Kecepatan Penuh!"}
+                        {mood === 'sedih' && "Sesi Refleksi Hati: Belajar Sambil Healing"}
+                      </h2>
+                    </div>
+                  </div>
+
+                  {/* SEARCH BAR BENTO */}
+                  <form onSubmit={handleGlobalSearch} className="w-full md:w-96 flex items-center bg-white/95 rounded-full px-4 py-2.5 border-2 border-indigo-100 shadow-md relative z-10 hover:border-indigo-300 transition-colors">
+                    <Icon.Search />
+                    <input 
+                      type="text" 
+                      value={globalSearch}
+                      onChange={(e) => setGlobalSearch(e.target.value)}
+                      placeholder="Smart Study Search (Google)..."
+                      className="bg-transparent outline-none text-xs w-full font-extrabold text-indigo-950 placeholder:text-slate-400 ml-2"
+                    />
+                    <button type="submit" className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-full p-1.5 transition-all">
+                      <Icon.ArrowRight />
+                    </button>
+                  </form>
+                </div>
+
+                {/* HUB JADWAL & REKOMENDASI BELAJAR MAHASISWA */}
+                <div className="bg-white/70 backdrop-blur-md border-2 border-white/95 rounded-[2.5rem] p-6 shadow-md grid grid-cols-1 lg:grid-cols-12 gap-6 relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-200/20 rounded-full blur-2xl" />
+                  <div className="absolute bottom-0 left-0 w-32 h-32 bg-amber-200/20 rounded-full blur-xl" />
+                  
+                  {/* BAGIAN A: HUB JADWAL */}
+                  <div className="lg:col-span-6 border-r-0 lg:border-r-2 border-indigo-100/50 pr-0 lg:pr-6 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-2">
+                          <div className="p-1.5 bg-indigo-50 rounded-xl">
+                            <Icon.Calendar />
+                          </div>
+                          <h3 className="text-lg font-black text-indigo-950">Hub Jadwal Belajar Rekomendasi</h3>
+                        </div>
+                      </div>
+                      <p className="text-xs font-semibold text-slate-700 mb-4">
+                        Pilih tingkat belajarmu saat ini untuk memuat jadwal harian yang paling efektif dan seimbang.
+                      </p>
+
+                      {/* SELECTOR TINGKAT BELAJAR */}
+                      <div className="grid grid-cols-2 gap-3 mb-4">
+                        <button
+                          onClick={() => setCurrentJadwalLevel('pemula')}
+                          className={`py-2 px-4 rounded-xl text-xs font-black transition-all ${
+                            currentJadwalLevel === 'pemula'
+                              ? 'bg-indigo-600 text-white shadow-md scale-98'
+                              : 'bg-white border-2 border-indigo-50 text-indigo-950 hover:bg-indigo-50'
+                          }`}
+                        >
+                          👶 Pemula (Belajar Dasar)
+                        </button>
+                        <button
+                          onClick={() => setCurrentJadwalLevel('biasa')}
+                          className={`py-2 px-4 rounded-xl text-xs font-black transition-all ${
+                            currentJadwalLevel === 'biasa'
+                              ? 'bg-indigo-600 text-white shadow-md scale-98'
+                              : 'bg-white border-2 border-indigo-50 text-indigo-950 hover:bg-indigo-50'
+                          }`}
+                        >
+                          🔥 Terbiasa (Deep Work)
+                        </button>
+                      </div>
+
+                      {/* DISPLAY INFO JADWAL */}
+                      <div className="bg-white/80 p-4 rounded-2xl border-2 border-indigo-50/50 space-y-3 shadow-inner">
+                        <div className="flex items-center justify-between">
+                          <h4 className="text-xs font-black text-indigo-950">{JADWAL_TEMPLATES[currentJadwalLevel].title}</h4>
+                          <span className="text-[9px] font-black uppercase text-pink-600 bg-pink-100 px-2 py-0.5 rounded-md">Recomended</span>
+                        </div>
+                        <p className="text-[11px] font-semibold text-slate-600 leading-relaxed">
+                          {JADWAL_TEMPLATES[currentJadwalLevel].deskripsi}
+                        </p>
+                        <div className="text-[11px] font-black text-indigo-900 bg-indigo-50 p-2 rounded-xl">
+                          🌟 Jam Emas Belajar: <span className="underline">{JADWAL_TEMPLATES[currentJadwalLevel].goldenHours}</span>
+                        </div>
+
+                        {/* TIMELINE AGENDA */}
+                        <div className="space-y-2.5 pt-2 border-t border-slate-100">
+                          <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Rencana Alur Belajar:</span>
+                          {JADWAL_TEMPLATES[currentJadwalLevel].agenda.map((item, idx) => (
+                            <div key={idx} className="flex items-center justify-between gap-2 text-xs font-semibold bg-white p-2.5 rounded-xl border border-slate-100 shadow-sm">
+                              <div className="flex items-center gap-2">
+                                <span className="text-[10px] font-black text-indigo-600 font-mono bg-indigo-50 px-2 py-0.5 rounded">{item.waktu}</span>
+                                <span className="text-slate-700 line-clamp-1">{item.kegiatan}</span>
+                              </div>
+                              {item.durasiDetik && (
+                                <button
+                                  onClick={() => loadManualDuration(item.durasiDetik, item.kegiatan)}
+                                  className="text-[9px] font-black bg-pink-500 hover:bg-pink-600 text-white px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition-all"
+                                >
+                                  <Icon.Play /> <span className="ml-1">Muat ke Timer</span>
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* BAGIAN B: METODE MAHASISWA KULIAH */}
+                  <div className="lg:col-span-6 pl-0 lg:pl-6 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-2">
+                          <div className="p-1.5 bg-pink-50 rounded-xl">
+                            <Icon.Sparkles />
+                          </div>
+                          <h3 className="text-lg font-black text-indigo-950">Cara Belajar Populer Anak Kuliah</h3>
+                        </div>
+                        <span className="text-[9px] font-black bg-pink-100 text-pink-700 px-2.5 py-1 rounded-full uppercase tracking-wider">Fast-Understand</span>
+                      </div>
+                      <p className="text-xs font-semibold text-slate-700 mb-4">
+                        Pilih metode belajar mahasiswa untuk mempercepat daya serap ingatanmu! Gunakan simulator interaktif di bawah.
+                      </p>
+
+                      {/* SELECTOR METODE BELAJAR */}
+                      <div className="grid grid-cols-4 gap-1.5 mb-4">
+                        {Object.keys(METODE_KULIAH).map((key) => (
+                          <button
+                            key={key}
+                            onClick={() => setCurrentMetodeKey(key)}
+                            className={`py-1.5 px-1 rounded-xl text-[10px] font-black transition-all uppercase tracking-wider ${
+                              currentMetodeKey === key
+                                ? 'bg-pink-500 text-white shadow-md scale-98'
+                                : 'bg-white border-2 border-pink-50 text-pink-950 hover:bg-pink-50'
+                            }`}
+                          >
+                            {key}
+                          </button>
+                        ))}
+                      </div>
+
+                      {/* DISPLAY INFO METODE AKTIF */}
+                      <div className="bg-white/80 p-4 rounded-2xl border-2 border-pink-50/50 space-y-3 shadow-inner">
+                        <div className="flex items-center justify-between">
+                          <h4 className="text-xs font-black text-pink-950">{METODE_KULIAH[currentMetodeKey].nama}</h4>
+                          <span className="text-[9px] font-bold text-slate-500 italic">" {METODE_KULIAH[currentMetodeKey].slogan} "</span>
+                        </div>
+
+                        <div className="space-y-1.5 text-xs text-slate-700 font-semibold bg-white p-3 rounded-xl border border-slate-100">
+                          {METODE_KULIAH[currentMetodeKey].langkah.map((l, idx) => (
+                            <p key={idx}>{l}</p>
+                          ))}
+                        </div>
+
+                        {/* INTERACTIVE WORK AREA FOR ACTIVE METHOD */}
+                        {currentMetodeKey === 'blurting' ? (
+                          // SIMULATOR BLURTING KHUSUS
+                          <div className="bg-pink-50/50 p-3.5 rounded-xl border border-pink-100 space-y-3">
+                            <div className="flex items-center justify-between text-xs font-black text-pink-950">
+                              <span>⏱️ Simulator Timer Blurting:</span>
+                              <span className="bg-pink-600 text-white px-2.5 py-0.5 rounded-full font-mono">
+                                {blurtingTimerSeconds}s Sisa
+                              </span>
+                            </div>
+                            
+                            {!blurtingTimerActive && !blurtingResult ? (
+                              <button
+                                onClick={startBlurtingSim}
+                                className="w-full bg-pink-500 hover:bg-pink-600 text-white font-black text-xs py-2.5 rounded-xl shadow-sm transition-all active:scale-95"
+                              >
+                                🚀 Mulai Sesi Tulis Cepat (60 Detik)
+                              </button>
+                            ) : (
+                              <div className="space-y-2">
+                                <textarea
+                                  disabled={!blurtingTimerActive}
+                                  value={blurtingInputText}
+                                  onChange={(e) => setBlurtingInputText(e.target.value)}
+                                  placeholder="Ketik secepat mungkin apa saja yang kamu ingat dari materi..."
+                                  rows="3"
+                                  className="w-full p-2.5 text-xs bg-white border border-pink-200 rounded-xl font-semibold outline-none focus:border-pink-500"
+                                />
+                                {blurtingTimerActive && (
+                                  <button
+                                    onClick={stopBlurtingSimManual}
+                                    className="w-full bg-slate-600 hover:bg-slate-700 text-white font-black text-xs py-2 rounded-xl transition-all"
+                                  >
+                                    Selesai Lebih Cepat
+                                  </button>
+                                )}
+                              </div>
+                            )}
+
+                            {blurtingResult && (
+                              <div className="bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl text-[11px] font-black text-emerald-900 animate-fade-in">
+                                🎉 {blurtingResult}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          // FORM INPUT STANDARD UNTUK METODE LAIN
+                          <form onSubmit={handleMethodActionSubmit} className="space-y-2">
+                            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Latihan Tulis Mandiri:</span>
+                            <div className="flex gap-2">
+                              <input
+                                type="text"
+                                value={interactiveInput}
+                                onChange={(e) => setInteractiveInput(e.target.value)}
+                                placeholder={METODE_KULIAH[currentMetodeKey].interactivePlaceholder}
+                                className="w-full p-2.5 text-xs bg-white border border-pink-100 rounded-xl font-semibold outline-none focus:border-pink-500"
+                                required
+                              />
+                              <button
+                                type="submit"
+                                className="bg-pink-500 hover:bg-pink-600 active:scale-95 text-white font-black text-xs px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center justify-center"
+                              >
+                                Kirim
+                              </button>
+                            </div>
+                          </form>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* BENTO GRID UTAMA */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  
+                  {/* KOTAK 1: METODE BELAJAR INTERAKTIF KELAS 10 (LEBAR 7/12) */}
+                  <div className="lg:col-span-7 bg-white/60 backdrop-blur-md border-2 border-white/90 rounded-[2.5rem] p-6 shadow-md flex flex-col justify-between h-full min-h-[500px] relative overflow-hidden">
+                    <div className="absolute top-1/2 right-0 w-24 h-24 bg-amber-200/20 rounded-full blur-xl" />
+                    
+                    <div className="relative z-10">
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-2">
+                          <div className="p-1.5 bg-indigo-50 rounded-xl">
+                            <Icon.BookOpen />
+                          </div>
+                          <h3 className="text-xl font-black text-indigo-950">Kurikulum Kelas 10 SMA</h3>
+                        </div>
+                        <span className="text-[10px] uppercase font-black bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full border border-indigo-200">Semester 2</span>
+                      </div>
+                      <p className="text-xs font-semibold text-slate-700 mb-6">
+                        Berikut adalah materi sekolah yang disesuaikan dengan suasana hatimu. Pelajari materi untuk mendapatkan penjelasan AI yang imut!
+                      </p>
+
+                      <div className="space-y-4">
+                        {KELAS_10_MATERI[mood]?.map((mat) => (
+                          <div key={mat.id} className="bg-white/95 border-2 border-indigo-50/50 hover:border-indigo-300 p-5 rounded-2xl shadow-sm transition-all hover:shadow-md transform hover:-translate-y-0.5">
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                              <span className="text-[10px] font-black uppercase tracking-wider text-indigo-700 px-2.5 py-1 bg-indigo-50 rounded-lg">
+                                {mat.mapel}
+                              </span>
+                              <span className="text-[10px] text-indigo-950/60 font-bold flex items-center gap-1">
+                                <Icon.Star /> <span className="ml-1 text-[10px] text-amber-500 font-black">Recomended</span>
+                              </span>
+                            </div>
+                            <h4 className="text-base font-extrabold text-indigo-950 mb-1">{mat.topik}</h4>
+                            <p className="text-xs font-semibold text-slate-600 mb-4 leading-relaxed">{mat.deskripsi}</p>
+                            
+                            {/* AKSI TOMBOL */}
+                            <div className="flex flex-wrap items-center gap-2.5">
+                              <button 
+                                onClick={() => setActiveMateri(mat)}
+                                className="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-black px-4.5 py-2.5 rounded-xl flex items-center gap-1.5 transition-all shadow-sm"
+                              >
+                                <Icon.Sparkles /> <span>Rangkuman AI</span>
+                              </button>
+                              
+                              <a 
+                                href={`https://www.youtube.com/results?search_query=${encodeURIComponent(mat.youtubeQuery)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-black px-4.5 py-2.5 rounded-xl flex items-center gap-1.5 transition-all"
+                              >
+                                <Icon.Youtube /> <span className="ml-1">Tonton Video</span>
+                              </a>
+
+                              <a 
+                                href={`https://www.google.com/search?q=${encodeURIComponent(mat.mapel + ' ' + mat.topik)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-black px-4.5 py-2.5 rounded-xl flex items-center gap-1.5 transition-all"
+                              >
+                                <Icon.Search /> <span className="ml-1">Google Materi</span>
+                              </a>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* EDUKASI CHANNELS */}
+                    <div className="mt-8 border-t-2 border-indigo-100/50 pt-6 relative z-10">
+                      <h4 className="text-[11px] uppercase font-black text-indigo-950/60 tracking-wider mb-4 flex items-center gap-1.5">
+                        <Icon.Youtube /> <span className="ml-1">Channel Edukasi Indonesia Pilihan</span>
+                      </h4>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        {EDUKASI_CHANNELS.map((ch, idx) => (
+                          <a 
+                            key={idx}
+                            href={ch.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="bg-white/90 hover:bg-indigo-50 border border-slate-150 p-3 rounded-xl flex flex-col justify-between hover:shadow-md transition-all text-left group"
+                          >
+                            <span className="text-xs font-black text-indigo-950 group-hover:text-indigo-600 transition-colors line-clamp-1">{ch.name}</span>
+                            <span className="text-[9px] font-semibold text-slate-500 line-clamp-2 leading-tight mt-1">{ch.desc}</span>
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* KOTAK 2: MUSIC & POMODORO TIMER */}
+                  <div className="lg:col-span-5 space-y-6">
+                    
+                    {/* TIMER FOCUS */}
+                    <div className="bg-gradient-to-br from-indigo-950 via-indigo-900 to-indigo-950 text-white border-2 border-indigo-800 rounded-[2.5rem] p-6 shadow-lg relative overflow-hidden">
+                      <div className="absolute -right-10 -bottom-10 w-44 h-44 bg-pink-500/15 rounded-full blur-2xl" />
+                      <div className="absolute top-0 left-0 w-16 h-16 bg-white/5 rounded-full blur-xl" />
+                      
+                      <div className="flex items-center justify-between mb-4 relative z-10">
+                        <div className="flex items-center gap-2">
+                          <div className="p-1.5 bg-white/10 rounded-xl">
+                            <Icon.Timer />
+                          </div>
+                          <h3 className="font-black text-lg">Pomodoro Fokus</h3>
+                        </div>
+                        <span className="bg-white/15 text-white text-[9px] font-black px-3 py-1 rounded-full border border-white/10 uppercase tracking-widest">
+                          Task Timer
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col items-center py-4 relative z-10">
+                        <div className="text-6xl font-black tracking-widest text-pink-300 font-mono mb-2 drop-shadow-md">
+                          {formatTime(timerSeconds)}
+                        </div>
+                        <p className="text-xs font-semibold text-indigo-200 text-center mb-6 max-w-xs">
+                          {timerActive 
+                            ? `Sedang fokus: "${activeTaskName || 'Sesi Belajar'}"` 
+                            : "Ketuk ikon jam di daftar tugas di bawah untuk menghitung mundur!"}
+                        </p>
+
+                        {/* TIMER CONTROLS */}
+                        <div className="flex items-center gap-3">
+                          <button 
+                            onClick={() => setTimerActive(!timerActive)}
+                            className="bg-pink-500 hover:bg-pink-600 active:scale-95 text-white font-black px-6 py-2.5 rounded-xl text-xs flex items-center gap-1.5 shadow-md transition-all"
+                          >
+                            {timerActive ? <Icon.Pause /> : <Icon.Play />}
+                            <span className="ml-1.5">{timerActive ? "Pause" : "Mulai"}</span>
+                          </button>
+                          <button 
+                            onClick={() => { setTimerActive(false); setTimerSeconds(1500); }}
+                            className="bg-white/10 hover:bg-white/20 text-white font-black p-2.5 rounded-xl transition-all border border-white/10"
+                            title="Reset"
+                          >
+                            <Icon.RotateCcw />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* TO-DO JADWAL */}
+                      <div className="mt-6 pt-6 border-t border-white/10 relative z-10">
+                        <h4 className="text-xs uppercase font-black tracking-wider text-pink-300 mb-3 flex items-center gap-1.5">
+                          <Icon.CheckCircle2 /> <span className="ml-1">Agenda Hari Ini</span>
+                        </h4>
+                        <div className="space-y-2">
+                          {tasks.map((task) => (
+                            <div key={task.id} className="flex items-center justify-between gap-3 bg-white/5 p-3 rounded-xl border border-white/5 hover:bg-white/10 transition-all">
+                              <button 
+                                onClick={() => toggleTask(task.id)}
+                                className="flex items-center gap-2.5 text-left text-xs"
+                              >
+                                <div className="flex-shrink-0">
+                                  {task.done ? (
+                                    <Icon.CheckCircle2 />
+                                  ) : (
+                                    <Icon.Circle />
+                                  )}
+                                </div>
+                                <span className={`font-semibold ${task.done ? 'line-through text-slate-400/80' : 'text-indigo-100'}`}>
+                                  {task.text}
+                                </span>
+                              </button>
+
+                              <button 
+                                onClick={() => startTimerForTask(task)}
+                                className="text-pink-400 hover:text-pink-300 hover:scale-110 transition-all p-1"
+                                title="Aktifkan Fokus Timer"
+                              >
+                                <Icon.Timer />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* SPOTIFY REKOMENDASI */}
+                    <div className="bg-white/60 backdrop-blur-md border-2 border-white/90 rounded-[2.5rem] p-6 shadow-md relative overflow-hidden">
+                      <div className="absolute top-0 right-0 w-16 h-16 bg-green-300/10 rounded-full blur-xl" />
+                      
+                      <div className="flex items-center gap-2 mb-4 relative z-10">
+                        <div className="p-1.5 bg-indigo-50 rounded-xl">
+                          <Icon.Music />
+                        </div>
+                        <h3 className="text-lg font-black text-indigo-950">Spotify Pop Viral</h3>
+                      </div>
+                      <p className="text-xs font-semibold text-slate-700 mb-4">
+                        Koleksi lagu pop kekinian yang paling direkomendasikan untuk menemanimu belajar tanpa stres.
+                      </p>
+
+                      <div className="space-y-3 mb-5 relative z-10">
+                        {SPOTIFY_SONGS[mood]?.map((song, idx) => (
+                          <div key={idx} className="bg-white/95 border border-slate-100 p-3 rounded-xl flex items-center justify-between gap-2 shadow-sm hover:shadow-md transition-all">
+                            <div className="flex items-center gap-2.5">
+                              <span className="text-2xl">🎵</span>
+                              <div>
+                                <h4 className="text-xs font-black text-indigo-950">{song.title}</h4>
+                                <p className="text-[10px] font-bold text-slate-500">{song.artist} • <span className="italic text-indigo-600 font-extrabold">{song.mood}</span></p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              <a 
+                                href={`https://open.spotify.com/search/${encodeURIComponent(song.query)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="bg-[#1DB954] hover:bg-[#1ed760] text-white p-2.5 rounded-xl transition-all hover:scale-105 active:scale-95 shadow-sm flex items-center justify-center"
+                                title="Dengar di Spotify"
+                              >
+                                <Icon.PlayCircle />
+                              </a>
+
+                              <button
+                                onClick={() => claimMusicPoints(`${mood}-${idx}`)}
+                                disabled={claimedSongs[`${mood}-${idx}`]}
+                                className={`text-[10px] font-black px-3.5 py-2 rounded-xl transition-all ${
+                                  claimedSongs[`${mood}-${idx}`]
+                                    ? 'bg-indigo-50 text-indigo-400 border border-indigo-100 cursor-not-allowed'
+                                    : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm active:scale-95'
+                                }`}
+                              >
+                                {claimedSongs[`${mood}-${idx}`] ? 'Sudah Didengar' : 'Tandai Selesai'}
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* SPOTIFY SEARCH BAR */}
+                      <form onSubmit={handleSpotifySearchSubmit} className="flex gap-2 relative z-10">
+                        <input 
+                          type="text" 
+                          value={musicSearchQuery}
+                          onChange={(e) => setMusicSearchQuery(e.target.value)}
+                          placeholder="Cari lagu pop favoritmu..."
+                          className="bg-white/90 border border-slate-250 outline-none text-xs rounded-xl px-3 py-2.5 w-full font-bold text-indigo-950 placeholder:text-slate-400"
+                        />
+                        <button type="submit" className="bg-[#1DB954] hover:bg-[#1ed760] text-white font-black text-[11px] px-4.5 py-2.5 rounded-xl flex items-center gap-1 transition-all active:scale-95 shadow-sm">
+                          <span>Cari</span> <Icon.Search />
+                        </button>
+                      </form>
+                    </div>
+
+                  </div>
+
+                </div>
+
+                {/* BENTO GRID KEDUA */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  
+                  {/* DIARY BELAJAR A4 */}
+                  <div className="lg:col-span-5 bg-white/60 backdrop-blur-md border-2 border-white/90 rounded-[2.5rem] p-6 shadow-md flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-2">
+                          <div className="p-1.5 bg-indigo-50 rounded-xl">
+                            <Icon.Edit3 />
+                          </div>
+                          <h3 className="text-xl font-black text-indigo-950">Diary Belajar A4</h3>
+                        </div>
+                        <span className="text-[10px] uppercase font-black bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full border border-indigo-200">
+                          Auto-Save
+                        </span>
+                      </div>
+                      <p className="text-xs font-semibold text-slate-700 mb-6">
+                        Tuliskan poin penting yang kamu pelajari hari ini untuk melatih daya ingat jangka panjangmu.
+                      </p>
+
+                      {/* DIARY INPUT FORM */}
+                      <form onSubmit={saveDiary} className="space-y-3 mb-6 bg-white/90 p-4 rounded-2xl border-2 border-indigo-50/50 shadow-sm">
+                        <div>
+                          <input 
+                            type="text" 
+                            value={diaryTitle}
+                            onChange={(e) => setDiaryTitle(e.target.value)}
+                            placeholder="Judul Catatan Belajar..."
+                            className="bg-transparent border-b border-slate-150 focus:border-indigo-400 py-1.5 outline-none font-black text-sm w-full text-indigo-950 placeholder:text-slate-400"
+                            required
+                          />
+                        </div>
+                        <div>
+                          <textarea 
+                            value={diaryContent}
+                            onChange={(e) => setDiaryContent(e.target.value)}
+                            placeholder="Hari ini saya memahami tentang..."
+                            rows="4"
+                            className="bg-transparent py-1.5 outline-none font-semibold text-xs w-full text-slate-700 placeholder:text-slate-400 resize-none"
+                            required
+                          />
+                        </div>
+                        <div className="flex justify-end">
+                          <button 
+                            type="submit"
+                            className="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-black text-xs px-4.5 py-2.5 rounded-xl shadow-md transition-all flex items-center gap-1"
+                          >
+                            <Icon.Check /> <span className="ml-1">Simpan Catatan</span>
+                          </button>
+                        </div>
+                      </form>
+
+                      {/* HISTORY DIARY */}
+                      <div className="space-y-3 max-h-[250px] overflow-y-auto pr-1">
+                        <h4 className="text-xs uppercase font-black text-indigo-950/60 tracking-wider flex items-center gap-1.5 mb-2">
+                          <Icon.History /> <span className="ml-1">Riwayat Belajarmu</span>
+                        </h4>
+                        {diaries.length === 0 ? (
+                          <p className="text-xs italic font-medium text-slate-400 py-4 text-center bg-white/40 rounded-xl">
+                            Belum ada catatan hari ini. Ayo buat catatan pertamamu!
+                          </p>
+                        ) : (
+                          diaries.map((diary) => (
+                            <div key={diary.id} className="bg-white/95 border border-indigo-50 p-4 rounded-xl shadow-sm hover:shadow-md transition-all relative group/diary">
+                              <button 
+                                onClick={() => deleteDiary(diary.id)}
+                                className="absolute top-3 right-3 text-slate-400 hover:text-rose-600 transition-colors opacity-0 group-hover/diary:opacity-100"
+                                title="Hapus Catatan"
+                              >
+                                <Icon.Trash2 />
+                              </button>
+
+                              <div className="flex items-start gap-2">
+                                <span className="text-2xl p-1.5 bg-indigo-50 rounded-xl border border-indigo-100 flex-shrink-0">
+                                  {diary.moodIcon}
+                                </span>
+                                <div>
+                                  <span className="text-[9px] font-bold text-indigo-600">{diary.date}</span>
+                                  <h5 className="text-xs font-black text-indigo-950 mb-1">{diary.title}</h5>
+                                  <p className="text-xs font-semibold text-slate-600 leading-relaxed whitespace-pre-line">{diary.content}</p>
+                                </div>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* GAME AREA: REBUTAN BEL */}
+                  <div className="lg:col-span-7 bg-white/60 backdrop-blur-md border-2 border-white/90 rounded-[2.5rem] p-6 shadow-md flex flex-col justify-between min-h-[500px] relative overflow-hidden">
+                    <div className="absolute top-0 right-0 w-24 h-24 bg-pink-300/10 rounded-full blur-xl" />
+                    
+                    <div>
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-2">
+                          <div className="p-1.5 bg-indigo-50 rounded-xl">
+                            <Icon.Gamepad2 />
+                          </div>
+                          <h3 className="text-xl font-black text-indigo-950">Kuis Rebutan Bel Co-Op</h3>
+                        </div>
+                        <span className="text-[10px] uppercase font-black bg-pink-100 text-pink-800 px-3 py-1 rounded-full border border-pink-200">
+                          Game Area
+                        </span>
+                      </div>
+                      <p className="text-xs font-semibold text-slate-700 mb-6">
+                        Asah otak bersama teman sebangkumu! Main dalam mode Solo atau Co-Op menggunakan sistem rebutan bel lokal yang seru.
+                      </p>
+
+                      {/* LOBBY GAME SELECTION */}
+                      {!quizActive && !quizWinnerMsg && (
+                        <div className="flex flex-col items-center justify-center py-10 text-center bg-white/95 rounded-2xl border-2 border-indigo-50 p-6 shadow-sm">
+                          <div className="text-indigo-500 animate-bounce mb-3"><Icon.Gamepad2 /></div>
+                          <h4 className="text-base font-black text-indigo-950 mb-1">Uji Pengetahuan Umum & Sains</h4>
+                          <p className="text-xs font-semibold text-slate-500 mb-6 max-w-sm">
+                            Kuis interaktif sepanjang **10 pertanyaan**. Pada mode Co-Op, tekan tombol bel lebih cepat untuk mengunci hak menjawab!
+                          </p>
+                          
+                          <div className="flex flex-wrap items-center justify-center gap-4">
+                            <button
+                              onClick={() => startQuiz('solo')}
+                              className="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-black text-xs px-6 py-3.5 rounded-xl shadow-sm transition-all flex items-center gap-1.5"
+                            >
+                              <Icon.Star /> <span>Mode Solo (1-Player)</span>
+                            </button>
+                            <button
+                              onClick={() => startQuiz('coop')}
+                              className="bg-pink-500 hover:bg-pink-600 active:scale-95 text-white font-black text-xs px-6 py-3.5 rounded-xl shadow-sm transition-all flex items-center gap-1.5"
+                            >
+                              <Icon.Users /> <span>Mode Co-Op (2-Player)</span>
+                            </button>
+                          </div>
+
+                          <div className="mt-6 flex flex-col gap-2.5 bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-left max-w-sm w-full">
+                            <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Cara Rebutan Bel Keyboard:</span>
+                            <div className="flex items-center justify-between gap-4 text-xs font-extrabold text-slate-700">
+                              <span className="flex items-center gap-1">🔔 P1: Tombol <kbd className="bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded border border-indigo-200">A</kbd></span>
+                              <span className="flex items-center gap-1">🔔 P2: Tombol <kbd className="bg-pink-100 text-pink-800 px-1.5 py-0.5 rounded border border-pink-200">L</kbd></span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* GAME SELESAI */}
+                      {quizWinnerMsg && (
+                        <div className="flex flex-col items-center justify-center py-10 text-center bg-indigo-50 rounded-2xl border-2 border-indigo-100 p-6 shadow-sm animate-fade-in">
+                          <div className="text-amber-500 mb-3 animate-bounce"><Icon.Trophy /></div>
+                          <h4 className="text-lg font-black text-indigo-950 mb-2">Kuis Selesai!</h4>
+                          <p className="text-sm font-black text-indigo-800 mb-6">{quizWinnerMsg}</p>
+                          
+                          <div className="flex items-center gap-3">
+                            <button 
+                              onClick={() => { setQuizWinnerMsg(null); startQuiz(quizMode); }}
+                              className="bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs px-5 py-2.5 rounded-xl transition-all shadow-sm active:scale-95"
+                            >
+                              Main Lagi
+                            </button>
+                            <button 
+                              onClick={() => setQuizWinnerMsg(null)}
+                              className="bg-white hover:bg-slate-50 text-indigo-950 border border-slate-200 font-black text-xs px-5 py-2.5 rounded-xl transition-all"
+                            >
+                              Kembali Ke Menu
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* ACTIVE QUIZ SCREEN */}
+                      {quizActive && (
+                        <div className="space-y-4 max-h-[480px] overflow-y-auto pr-1">
+                          
+                          {/* STATUS BAR SOAL */}
+                          <div className="flex items-center justify-between bg-white/95 px-4 py-2.5 rounded-xl border border-slate-150 text-xs font-black text-slate-700 sticky top-0 z-20 shadow-sm">
+                            <span>Soal Ke: {currentQuestionIdx + 1} / 10</span>
+                            <span className="capitalize text-indigo-600">Mode: {quizMode}</span>
+                            {quizMode === 'coop' && (
+                              <div className="flex gap-4">
+                                <span className="text-indigo-600">P1: {scores.P1}</span>
+                                <span className="text-pink-600">P2: {scores.P2}</span>
+                              </div>
+                            )}
+                            {quizMode === 'solo' && <span className="text-indigo-600">Skor: {scores.Solo}</span>}
+                          </div>
+
+                      {/* AREA PERTANYAAN */}
+                      <div className="bg-white/95 border-2 border-indigo-50 rounded-2xl p-5 shadow-sm text-center">
+                        <h4 className="text-base font-black text-indigo-950 leading-relaxed">
+                          {quizQuestions[currentQuestionIdx]?.tanya}
+                        </h4>
+                      </div>
+
+                      {/* TOMBOL REBUTAN BUZZER CO-OP */}
+                      {quizMode === 'coop' && !gameLockedByPlayer && !feedbackMsg && (
+                        <div className="grid grid-cols-2 gap-4 py-2">
+                          <button
+                            onClick={() => pressBuzzer('P1')}
+                            className="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-black text-xs py-6 px-4 rounded-2xl shadow-md transition-all flex flex-col items-center justify-center gap-1.5"
+                          >
+                            <span className="text-3xl animate-bounce" style={{ animationDuration: '3s' }}>🔔</span>
+                            <span>PLAYER 1 (A)</span>
+                            <span className="text-[9px] font-bold text-indigo-200">Tap / Keyboard 'A'</span>
+                          </button>
+
+                          <button
+                            onClick={() => pressBuzzer('P2')}
+                            className="bg-pink-500 hover:bg-pink-600 active:scale-95 text-white font-black text-xs py-6 px-4 rounded-2xl shadow-md transition-all flex flex-col items-center justify-center gap-1.5"
+                          >
+                            <span className="text-3xl animate-bounce" style={{ animationDuration: '3s' }}>🔔</span>
+                            <span>PLAYER 2 (L)</span>
+                            <span className="text-[9px] font-bold text-pink-200">Tap / Keyboard 'L'</span>
+                          </button>
+                        </div>
+                      )}
+
+                      {/* PILIHAN JAWABAN */}
+                      {((quizMode === 'solo') || (quizMode === 'coop' && gameLockedByPlayer)) && (
+                        <div className="space-y-4">
+                          
+                          {/* LOCK MESSAGE */}
+                          {quizMode === 'coop' && !feedbackMsg && (
+                            <div className="text-center bg-amber-50 border-2 border-amber-200 rounded-xl p-3 text-xs font-black text-amber-800 animate-pulse">
+                              <span>⏳ Bel dikunci oleh: <strong>{gameLockedByPlayer === 'P1' ? 'PLAYER 1' : 'PLAYER 2'}</strong>! Silakan pilih jawaban:</span>
+                            </div>
+                          )}
+
+                          {/* OPTION LIST */}
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            {quizQuestions[currentQuestionIdx]?.opsi.map((opsi, idx) => {
+                              const isCorrectAnswer = idx === quizQuestions[currentQuestionIdx]?.kunci;
+                              const isSelectedByUser = idx === selectedOption;
+                              
+                              let buttonStyle = "bg-white border-slate-100 hover:border-indigo-300 text-indigo-950";
+                              let iconMarker = null;
+
+                              if (isAnsweredInThisTurn) {
+                                if (isCorrectAnswer) {
+                                  buttonStyle = "bg-emerald-100 border-emerald-500 text-emerald-950 shadow-inner scale-98";
+                                  iconMarker = "✅";
+                                } else if (isSelectedByUser) {
+                                  buttonStyle = "bg-rose-100 border-rose-500 text-rose-950 shadow-inner scale-98";
+                                  iconMarker = "❌";
+                                } else {
+                                  buttonStyle = "bg-slate-50 border-slate-100 text-slate-400 opacity-60";
+                                }
+                              }
+
+                              return (
+                                <button
+                                  key={idx}
+                                  disabled={isAnsweredInThisTurn}
+                                  onClick={() => handleAnswerSelect(idx)}
+                                  className={`border-2 p-3.5 rounded-xl text-left text-xs font-black transition-all transform flex items-center justify-between ${buttonStyle}`}
+                                >
+                                  <span>{opsi}</span>
+                                  {iconMarker && <span className="text-sm font-bold ml-2">{iconMarker}</span>}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* POPUP FEEDBACK */}
+                      {feedbackMsg && (
+                        <div className={`p-4 rounded-2xl border-2 animate-fade-in ${
+                          feedbackMsg.isCorrect 
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-950' 
+                            : 'bg-rose-50 border-rose-200 text-rose-950'
+                        }`}>
+                          <div className="flex items-center gap-1.5 mb-2 font-black text-xs">
+                            <span>{feedbackMsg.isCorrect ? '🎉 Hebat, Jawabanmu Benar!' : '💔 Ops, Belum Tepat!'}</span>
+                            <span className="font-bold opacity-80">
+                              {quizMode === 'coop' ? `(${feedbackMsg.player})` : ''}
+                            </span>
+                          </div>
+                          <p className="text-[11px] font-bold leading-relaxed opacity-95 bg-white/60 p-3 rounded-lg border border-white/50">
+                            💡 **Penjelasan:** {feedbackMsg.info}
+                          </p>
+
+                          {/* Navigasi Selanjutnya */}
+                          <div className="mt-3 flex justify-end">
+                            <button
+                              onClick={nextQuestion}
+                              className="bg-indigo-600 hover:bg-indigo-700 text-white font-black text-[11px] px-4 py-2 rounded-xl transition-all shadow-md flex items-center gap-1"
+                            >
+                              <span>Pertanyaan Selanjutnya</span> <Icon.ArrowRight />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                        </div>
+                      )}
+                    </div>
+
+                    {/* GAME BELAJAR TERPOPULER */}
+                    <div className="mt-8 border-t-2 border-indigo-100/50 pt-6">
+                      <h4 className="text-[11px] uppercase font-black text-indigo-950/60 tracking-wider mb-4 flex items-center gap-1.5">
+                        <Icon.Gamepad2 /> <span className="ml-1">Rekomendasi Game Belajar Global Terpopuler</span>
+                      </h4>
+                      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                        {GAME_EDUKASI.map((game, idx) => (
+                          <a 
+                            key={idx}
+                            href={game.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="bg-white/90 hover:bg-pink-50 border border-slate-150 p-3 rounded-xl flex flex-col justify-between hover:shadow-md transition-all text-left group"
+                          >
+                            <div>
+                              <span className="text-xs font-black text-indigo-950 group-hover:text-pink-600 transition-colors line-clamp-1">{game.name}</span>
+                              <span className="text-[9px] font-black uppercase text-pink-600 tracking-wider mb-1 block">{game.genre}</span>
+                            </div>
+                            <span className="text-[10px] text-slate-500 line-clamp-2 leading-tight">{game.desc}</span>
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+
+              </div>
+            )}
+
+          </main>
+
+          {/* FOOTER */}
+          <footer className="mt-20 border-t-2 border-white/60 pt-6 text-center text-xs text-indigo-950/80 font-bold px-4">
+            <p>© 2026 MoodStudy Co-Op Platform. Dioptimalkan untuk remaja produktif & tangguh.</p>
+            <p className="text-[10px] text-indigo-400 mt-1">Dibuat menggunakan React + Tailwind CSS</p>
+          </footer>
+
+          {/* POPUP MODAL: RANGKUMAN AI DETAIL */}
+          {activeMateri && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-indigo-950/40 backdrop-blur-md animate-fade-in">
+              <div className="bg-white rounded-[2rem] border-2 border-slate-200 shadow-2xl max-w-2xl w-full overflow-hidden max-h-[90vh] flex flex-col">
+                
+                {/* Header Modal */}
+                <div className="p-6 bg-gradient-to-r from-indigo-600 via-pink-500 to-amber-400 text-white flex items-center justify-between flex-shrink-0">
+                  <div>
+                    <span className="text-[10px] uppercase font-black bg-white/20 text-white px-3 py-1 rounded-full border border-white/10 tracking-widest">
+                      {activeMateri.mapel}
+                    </span>
+                    <h3 className="text-lg md:text-xl font-black mt-1 tracking-tight">{activeMateri.topik}</h3>
+                  </div>
+                  <button 
+                    onClick={() => setActiveMateri(null)}
+                    className="bg-white/10 hover:bg-white/20 p-2 rounded-xl text-white transition-all transform active:scale-95 flex items-center justify-center"
+                    title="Tutup Rangkuman"
+                  >
+                    <Icon.X />
+                  </button>
+                </div>
+
+                {/* Content Rangkuman AI */}
+                <div className="p-6 md:p-8 overflow-y-auto text-sm leading-relaxed text-slate-700 whitespace-pre-wrap font-semibold">
+                  {activeMateri.ringkasan}
+                </div>
+
+                {/* Footer Modal */}
+                <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between flex-shrink-0">
+                  <span className="text-xs font-black text-indigo-600">🎯 Sesi Baca Materi Selesai</span>
+                  <button 
+                    onClick={() => setActiveMateri(null)}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs px-5 py-2.5 rounded-xl shadow-md transition-all flex items-center gap-1 active:scale-95"
+                  >
+                    Pahami Materi
+                  </button>
+                </div>
+
+              </div>
+            </div>
+          )}
+
+          {/* POPUP ALERT CUSTOM */}
+          {alertMessage && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-indigo-950/45 backdrop-blur-sm">
+              <div className="bg-white rounded-3xl border-2 border-indigo-100 p-6 shadow-xl max-w-sm w-full text-center animate-fade-in">
+                <span className="text-5xl">🏆</span>
+                <h4 className="text-base font-black text-indigo-950 mt-3 mb-2">Sesi Belajar Selesai!</h4>
+                <p className="text-xs font-semibold text-slate-600 mb-6 leading-relaxed">{alertMessage}</p>
+                <button
+                  onClick={() => setAlertMessage(null)}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs px-6 py-2.5 rounded-xl shadow-md transition-all w-full active:scale-95"
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>
+          )}
+
+        </div>
+      );
+    }
+
+    // render ke DOM
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+
+</body>
+</html>
